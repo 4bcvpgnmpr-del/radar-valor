@@ -1489,9 +1489,11 @@
           <small>El aviso siempre incluye las cuotas 1 / X / 2 del momento y las de los mercados que añadas aquí. Si pones un mínimo o un máximo, solo avisa cuando la cuota esté en ese rango (deben cumplirse todos los mercados que añadas). Con varias estadísticas o cuotas en vivo, usa los datos gratuitos de Bet365.</small>
         </div></div>
       </div>
-      <div class="alp-save"><b>Añade una descripción</b><input id="alName" type="text" placeholder="Enter description here..." /><button onclick="alSave()">Guardar &amp; Activar</button><div id="alMsg" class="muted" style="font-size:12px; margin-top:8px;"></div></div>
+      <div class="alp-save"><b>Mercado a seguir <small>(opcional)</small></b><input id="alTrack" type="text" list="alTrackList" placeholder="Ej.: Más de 2.5 goles · si lo dejas vacío, usa el de la alarma" /><datalist id="alTrackList"><option value="Más de 0.5 goles"><option value="Más de 1.5 goles"><option value="Más de 2.5 goles"><option value="Más de 3.5 goles"><option value="Menos de 2.5 goles"><option value="Menos de 3.5 goles"><option value="Ambos marcan: Sí"><option value="Ambos marcan: No"><option value="Gana el local"><option value="Gana el visitante"><option value="1X"><option value="X2"><option value="Más de 0.5 goles 1ª parte"><option value="Más de 1.5 goles 1ª parte"></datalist><small>La app comprobará sola, al acabar el partido, si ese mercado se cumplió cada vez que salta la alarma, y te dirá si la alarma es fiable.</small>
+      <b style="margin-top:10px; display:block;">Añade una descripción</b><input id="alName" type="text" placeholder="Enter description here..." /><button onclick="alSave()">Guardar &amp; Activar</button><div id="alMsg" class="muted" style="font-size:12px; margin-top:8px;"></div></div>
     </div>
     <div class="ex-block"><h3>Mis alarmas</h3><div id="alWatch" class="muted" style="text-align:center; font-size:12px; margin-bottom:10px;"></div><div id="alList"></div></div>
+    <div class="ex-block"><h3>¿Son fiables tus alarmas?</h3><div id="alTrk"></div></div>
     <div class="ex-block"><h3>Últimos disparos</h3><div id="alLog"></div></div>
   </div>
 
@@ -1792,7 +1794,7 @@ function switchView(v) {
   if (v === "historial") renderHistorial();
   if (v === "stats") { renderStats(); if (!hbReady) { const mm = document.getElementById("hbMsg"); if (Object.keys(hbData).length && mm) mm.textContent = "Preparando los datos históricos…"; setTimeout(() => { try { hbInit(); } catch (e) { } if (mm && mm.textContent.startsWith("Preparando")) mm.textContent = ""; }, 30); } }
   if (v === "lineups") { renderFormationStats(); luRenderChips(); if (!document.querySelector("#lineup-picker .lv-row")) loadTodayForLineups(); }
-  if (v === "alarms") renderAlarms();
+  if (v === "alarms") { renderAlarms(); setTimeout(() => alTrackGrade(), 400); }
   if (v === "habit") habRender();
   if (v === "bets") { betsRender(); setTimeout(() => betAutoGrade(true), 400); }
   if (v === "ai" && !aiNoShow) { aiShow(); aiMorFetch(); }
@@ -5941,7 +5943,7 @@ function alSave() {
   const hasLive = ["alGH","alGA","alMMin","alMMax","alWKind"].some(i => v(i)) || alLo.length > 0;
   if (hasPre && hasLive) { msg.textContent = "Mezcla Pregame y Live: guarda primero una y luego la otra (son alarmas distintas)."; return; }
   alType = hasLive ? "live" : "pre";
-  const a = { id: "a" + Date.now(), type: alType, active: true, leagues: [...alLeaguesSel], name: v("alName") };
+  const a = { id: "a" + Date.now(), type: alType, active: true, leagues: [...alLeaguesSel], name: v("alName"), track: v("alTrack") };
   if (alType === "pre") {
     Object.assign(a, { sel: v("alSel"), oMin: v("alOMin"), oMax: v("alOMax"), eMin: v("alEMin"), eMax: v("alEMax"), rMin: v("alRMin"), rMax: v("alRMax"), dMin: v("alDMin"), dMax: v("alDMax") });
     if (a.sel === "any" && !a.oMin && !a.oMax && !a.eMin && !a.eMax && !a.rMin && !a.rMax && !a.dMin && !a.dMax) { msg.textContent = "Añade al menos una condición (selección o algún rango)."; return; }
@@ -5961,7 +5963,7 @@ function alSave() {
   }
   if (!a.name) a.name = alDescribe(a);
   const all = getAlarms(); all.unshift(a); saveAlarms(all.slice(0, 40));
-  alWx = []; alLo = []; try { alWDraw(); alLoDraw(); } catch (e) { }
+  alWx = []; alLo = []; try { alWDraw(); alLoDraw(); document.getElementById("alTrack").value = ""; } catch (e) { }
   msg.textContent = "Alarma guardada y activada."; document.getElementById("alName").value = ""; renderAlarms();
 }
 function alDescribe(a) {
@@ -5976,7 +5978,7 @@ function alToggle(id) { const all = getAlarms(), a = all.find(x => x.id === id);
 function alDelete(id) { saveAlarms(getAlarms().filter(x => x.id !== id)); renderAlarms(); }
 function alClearLog() { try { localStorage.removeItem("radar-alarm-log"); } catch (e) {} renderAlarms(); }
 function renderAlarms() {
-  const el = document.getElementById("alList"); if (!el) return;
+  const el = document.getElementById("alList"); if (!el) return; try { alTrkRender(); } catch (e) { }
   try { alScopeDraw(); } catch (e) { }
   try { alWatchRender(); } catch (e) {}
   { const q = ((document.getElementById("alLgQ") || {}).value || "").toLowerCase(), all = alLgAll(), vis = all.filter(l => !q || l.nm.toLowerCase().includes(q) || alLeaguesSel.includes(l.id));
@@ -5998,9 +6000,9 @@ function syncOn() { try { return localStorage.getItem("radar-sync-on") === "1"; 
 function syncSupported(a) { return a && a.active && a.type === "live" && !(a.w && a.w.mode === "last"); }
 function syncPrepare() {
   let all = []; try { all = cpAll(); } catch (e) { }
-  const preA = getAlarms().filter(a => a.active && a.type === "pre").map(a => ({ id: a.id, type: "pre", active: true, name: a.name, sel: a.sel, oMin: a.oMin, oMax: a.oMax, eMin: a.eMin, eMax: a.eMax, rMin: a.rMin, rMax: a.rMax, dMin: a.dMin, dMax: a.dMax }));
+  const preA = getAlarms().filter(a => a.active && a.type === "pre").map(a => ({ id: a.id, type: "pre", active: true, name: a.name, track: a.track || "", sel: a.sel, oMin: a.oMin, oMax: a.oMax, eMin: a.eMin, eMax: a.eMax, rMin: a.rMin, rMax: a.rMax, dMin: a.dMin, dMax: a.dMax }));
   return preA.concat(getAlarms().filter(a => a.active && a.type === "live")).map(a => { if (a.type === "pre") return a; const names = new Set((a.leagues || []).filter(l => String(l).startsWith("n:"))); (a.leagues || []).filter(l => !String(l).startsWith("n:")).forEach(id => { all.forEach(x => { if (x.l.id === id && x.m.mov_league) names.add("n:" + alLgNorm(x.m.mov_league)); }); const dd = DD_LEAGUES.find(l => l.id === id); if (dd) names.add("n:" + alLgNorm(dd.nm)); });
-    return { id: a.id, type: "live", active: true, name: a.name, leagues: (a.leagues || []).length && !names.size ? ["n:__ninguna__"] : [...names], home: a.home || "", away: a.away || "", gh: a.gh ?? "", ga: a.ga ?? "", mMin: a.mMin ?? "", mMax: a.mMax ?? "", w: a.w || null, ws: a.ws || null, wmode: a.wmode || "all", lo: a.lo || null, kick: !!a.kick }; });
+    return { id: a.id, type: "live", active: true, name: a.name, leagues: (a.leagues || []).length && !names.size ? ["n:__ninguna__"] : [...names], home: a.home || "", away: a.away || "", gh: a.gh ?? "", ga: a.ga ?? "", mMin: a.mMin ?? "", mMax: a.mMax ?? "", w: a.w || null, track: a.track || "", ws: a.ws || null, wmode: a.wmode || "all", lo: a.lo || null, kick: !!a.kick }; });
 }
 let syncTimer = null;
 function alSyncSoon() { if (!syncOn()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => { alSync().catch(() => { }); }, 1500); }
@@ -6375,6 +6377,38 @@ async function aiAutoGrade(silent) {
 }
 setInterval(() => { try { if (aiHist().length) aiAutoGrade(true); } catch (e) { } }, 900000);
 
+/* ===== Fiabilidad de las alarmas: seguimiento automático ===== */
+const AT_KEY = "radar-alarm-track";
+function alSelTxt(lab, h, a) { const M = { "1": `Gana ${h}`, X: "Empate", "2": `Gana ${a}`, "BTTS+": "Ambos marcan: Sí", "BTTS-": "Ambos marcan: No" }; if (M[lab]) return M[lab]; const m = /^([+-])(\d+(?:\.\d+)?)( HT)?$/.exec(lab); return m ? `${m[1] === "+" ? "Más" : "Menos"} de ${m[2]} goles${m[3] ? " 1ª parte" : ""}` : ""; }
+function alLoTxt(c, h, a) { const m = { "1": `Gana ${h}`, X: "Empate", "2": `Gana ${a}`, by: "Ambos marcan: Sí", bn: "Ambos marcan: No" }; return m[c.mk] || (c.mk === "o" ? `Más de ${c.line} goles` : `Menos de ${c.line} goles`); }
+function atGet() { try { return JSON.parse(localStorage.getItem(AT_KEY) || "[]"); } catch (e) { return []; } }
+function atSave(l) { try { localStorage.setItem(AT_KEY, JSON.stringify(l.slice(-400))); } catch (e) { } }
+function alRec(a, o) { if (!o || !o.mk) return; const l = atGet(); if (l.some(x => x.k === o.k)) return; l.push({ k: o.k, aid: a.id, name: a.name, t: Date.now(), home: o.home, away: o.away, mk: o.mk, odds: o.odds || null, min: o.min ?? null, score: o.score || "", type: o.type, res: "" }); atSave(l); }
+async function alTrackPull() {
+  const px = getFdProxy(); if (!px || !syncOn()) return; try { const r = await fetch(`${px}/alarms/log?token=${encodeURIComponent(syncTok())}`); if (!r.ok) return; const j = await r.json(), l = atGet(), have = new Set(l.map(x => x.k)); let n = 0;
+    (j.log || []).forEach(x => { if (!have.has(x.k)) { l.push(Object.assign({ res: "" }, x)); n++; } }); if (n) atSave(l.sort((a, b) => a.t - b.t)); } catch (e) { }
+}
+let atBusy = false;
+async function alTrackGrade() {
+  if (atBusy) return; atBusy = true;
+  try { await alTrackPull(); const l = atGet(), now = Date.now(), todo = l.filter(r => !r.res && r.t > now - 9 * 864e5 && r.t < now - 30 * 60000); if (!todo.length) { alTrkRender(); return; }
+    const lists = await aiResults(Math.min(...todo.map(r => r.t)) - 6 * 36e5, Math.min(now, Math.max(...todo.map(r => r.t)) + 6 * 864e5)); let ch = 0;
+    for (const r of todo) { const hn = betN(r.home), an = betN(r.away), z = lists.filter(z => z.t >= r.t - 4 * 36e5 && z.t <= r.t + 6 * 864e5 && betNear(z.h, hn) && betNear(z.a, an)).sort((x, y) => x.t - y.t)[0];
+      if (!z) { if (now - r.t > 3 * 864e5) { r.res = "n"; ch++; } continue; }
+      let g = null; try { const gp = await betGradePlayer(r.mk, z); g = gp === undefined ? betGradeText(r.mk, z) : gp; } catch (e) { g = null; } r.res = g === "w" || g === "l" || g === "v" ? g : "n"; ch++; }
+    if (ch) atSave(l); } catch (e) { } finally { atBusy = false; }
+  alTrkRender();
+}
+function alTrkRender() {
+  const el = document.getElementById("alTrk"); if (!el) return; const l = atGet(); if (!l.length) { el.innerHTML = `<div class="muted" style="text-align:center; font-size:12px;">Aún no hay avisos medidos. Cada vez que salte una alarma con mercado (o con una cuota en vivo, o una alarma de cuota previa), la app guardará el aviso y, al acabar el partido, comprobará sola si se cumplió.</div>`; return; }
+  const g = {}; l.forEach(r => { const o = g[r.aid] = g[r.aid] || { name: r.name, n: 0, w: 0, l: 0, v: 0, p: 0, x: 0, bn: 0, pr: 0 }; o.name = r.name; o.n++; if (r.res === "w") o.w++; else if (r.res === "l") o.l++; else if (r.res === "v") o.v++; else if (r.res === "n") o.x++; else o.p++;
+    if (r.odds && (r.res === "w" || r.res === "l")) { o.bn++; o.pr += r.res === "w" ? r.odds - 1 : -1; } });
+  const rows = Object.values(g).sort((a, b) => b.n - a.n), hit = o => o.w + o.l ? o.w * 100 / (o.w + o.l) : null;
+  const tbl = `<div style="overflow-x:auto;"><table style="width:100%; font-size:13px;"><tr class="muted" style="font-size:11px; text-align:left;"><th>Alarma</th><th>Avisos</th><th>✅</th><th>❌</th><th>⏳</th><th>Acierto</th><th>Beneficio*</th></tr>${rows.map(o => { const h = hit(o); return `<tr><td>${o.name}</td><td>${o.n}</td><td>${o.w}</td><td>${o.l}</td><td>${o.p}</td><td style="font-weight:700; color:${h == null ? "inherit" : h >= 65 ? "#3ECF8E" : h >= 50 ? "#F0B429" : "#E5484D"};">${h == null ? "–" : h.toFixed(0) + "%"}${h != null && o.w + o.l < 20 ? ` <span class="muted" style="font-size:10px; font-weight:400;">(pocos datos)</span>` : ""}</td><td style="color:${o.bn ? (o.pr >= 0 ? "#3ECF8E" : "#E5484D") : "inherit"};">${o.bn ? (o.pr >= 0 ? "+" : "") + o.pr.toFixed(2) + " u (" + o.bn + ")" : "–"}</td></tr>`; }).join("")}</table></div><div class="muted" style="font-size:11px; margin:6px 0 10px;">*Beneficio en unidades apostando 1 a cada aviso, solo en los que se guardó la cuota. Con menos de 20 avisos resueltos el porcentaje no es concluyente.</div>`;
+  const tm = t => new Date(t).toLocaleString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }), ic = { w: "✅", l: "❌", v: "➖", n: "❔", "": "⏳" };
+  const last = l.slice().sort((a, b) => b.t - a.t).slice(0, 12).map(r => `<div style="font-size:12px; padding:3px 0; border-top:1px solid rgba(128,128,128,.15);">${ic[r.res || ""]} <b>${r.home} vs ${r.away}</b> · ${r.mk}${r.odds ? " @" + (+r.odds).toFixed(2) : ""} <span class="muted">· ${r.name} · ${tm(r.t)}${r.res === "n" ? " · no se pudo comprobar" : ""}</span></div>`).join("");
+  el.innerHTML = tbl + last + `<div style="text-align:center; margin-top:8px;"><button class="small ghost" onclick="alTrackGrade()">Comprobar ahora</button> <button class="small ghost" onclick="if(confirm('¿Borrar el seguimiento de fiabilidad?')){atSave([]);alTrkRender();}">Borrar seguimiento</button></div>`;
+}
 /* ===== Validación automática de Mis apuestas ===== */
 let betGradeBusy = false;
 const betN = x => (typeof msNorm === "function" ? msNorm(x) : String(x).toLowerCase()), betNear = (a, b) => !!(a && b && (a === b || a.includes(b) || b.includes(a)));
@@ -6439,7 +6473,7 @@ function betQuick() {
   if (miss.length) { betDraft = { legs: [{ p: partido, m: merS, c: odds > 1 ? String(odds) : "" }], stake: stake > 0 ? String(stake) : "", fin: "" }; betsRender(); const m2 = document.getElementById("bdMsg"); if (m2) m2.textContent = "Rellené lo que entendí. Falta: " + miss.join(", ") + "."; return; }
   const d = habGet(); d.bets.unshift({ id: "b" + Date.now(), t: Date.now(), date: habDay(), desc: `${partido} · ${merS}`, stake, odds, res: "", kind: "simple", src: "manual", legs: [{ partido, mercado: merS, cuota: odds, res: "" }] }); habSave(d); showToast("💾 Apuesta guardada: se validará sola al terminar el partido"); betsRender(); setTimeout(() => betAutoGrade(true), 500);
 }
-setInterval(() => { try { betAutoGrade(true); } catch (e) { } }, 600000); setTimeout(() => { try { betAutoGrade(true); } catch (e) { } }, 6000);
+setInterval(() => { try { betAutoGrade(true); } catch (e) { } try { alTrackGrade(); } catch (e) { } }, 600000); setTimeout(() => { try { betAutoGrade(true); } catch (e) { } try { alTrackGrade(); } catch (e) { } }, 6000);
 /* JSON tolerante: si la IA se corta a mitad, recupera las ideas completas */
 function aiJson(txt) { const i = txt.indexOf("{"); if (i < 0) throw new Error("La IA no devolvió una lista legible."); let t = txt.slice(i); const j = t.lastIndexOf("}"); if (j >= 0) t = t.slice(0, j + 1);
   try { return JSON.parse(t); } catch (e) { }
@@ -6601,7 +6635,8 @@ async function aiOpp0(force, mode, only) {
     if (only) { aiMatchRec = rec.t; aiMatchRender(); } else { aiShow(); try { if (items.length) aiSendPhone(rec); } catch (e) {} }
   } catch (e) { box(`<div class="muted" style="text-align:center; padding:16px;">No se pudo analizar: ${e.message}</div>`); }
 }
-function alFire(a, msg) {
+function alFire(a, msg, rec) {
+  if (rec) { try { alRec(a, rec); } catch (e) { } }
   showToast(`<b style="color:#F0B429;">⏰ ${a.name}</b><br/>${msg}`); try { playTone(880, 0.15); setTimeout(() => playTone(1175, 0.15), 160); } catch (e) {}
   const log = getAlLog(); log.unshift({ name: a.name, msg: msg.replace(/<br\/?>/g, " · ").replace(/<[^>]+>/g, ""), t: new Date().toLocaleString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) });
   try { localStorage.setItem("radar-alarm-log", JSON.stringify(log.slice(0, 50))); } catch (e) {}
@@ -6627,7 +6662,7 @@ function runAlarmsCore(items) {
         const ev = c.r.ev != null ? c.r.ev * 100 : null, real = c.r.fair ? 1 / c.r.fair : null;
         if (!alIn(c.r.price, a.oMin, a.oMax) || !alIn(ev, a.eMin, a.eMax) || !alIn(real, a.rMin, a.rMax) || !alIn(c.r.diff, a.dMin, a.dMax)) return;
         const k = `${a.id}|${nmz(m.home_team)}|${nmz(m.away_team)}|${c.lab}|${today}`; if (fired.has(k)) return; fired.add(k); any = true;
-        alFire(a, `${m.home_team} vs ${m.away_team}<br/>Selección ${c.lab} a ${c.r.price.toFixed(2)}${ev != null ? ` · valor ${ev >= 0 ? "+" : ""}${ev.toFixed(1)}%` : ""}`);
+        alFire(a, `${m.home_team} vs ${m.away_team}<br/>Selección ${c.lab} a ${c.r.price.toFixed(2)}${ev != null ? ` · valor ${ev >= 0 ? "+" : ""}${ev.toFixed(1)}%` : ""}`, { k: "P|" + k, home: m.home_team, away: m.away_team, mk: a.track || alSelTxt(c.lab, m.home_team, m.away_team), odds: c.r.price, type: "pre" });
       });
     });
   });
@@ -6761,7 +6796,7 @@ function runMovAlarms() {
           key = `${a.id}|${m.id}|w|${a.w.mode === "last" ? Math.floor((min || 0) / Math.max(5, a.w.last)) : "x"}`;
         } else key = `${a.id}|${m.id}|o`;
         const ev = alLoEval(m, lo); if (!ev.ok) return; if (fired.has(key)) return; fired.add(key); any = true;
-        alFire(a, `${m.home_team} ${gh}-${ga} ${m.away_team}<br/>Minuto ${m.mov_min_est ? "~" : ""}${min ?? "—"}'${lines.length ? " · " + lines.join(" · ") : ""}<br/>${alLoText(m, ev.rows)}`); return;
+        alFire(a, `${m.home_team} ${gh}-${ga} ${m.away_team}<br/>Minuto ${m.mov_min_est ? "~" : ""}${min ?? "—"}'${lines.length ? " · " + lines.join(" · ") : ""}<br/>${alLoText(m, ev.rows)}`, { k: "L|" + key, home: m.home_team, away: m.away_team, mk: a.track || (lo.length ? alLoTxt(lo[0], m.home_team, m.away_team) : ""), odds: !a.track && ev.rows[0] ? ev.rows[0].p : null, min, score: `${gh}-${ga}`, type: "live" }); return;
       }
       const k = a.kick ? `${a.id}|${m.id}|k` : `${a.id}|${m.id}|${gh}-${ga}`; if (fired.has(k)) return; fired.add(k); any = true;
       alFire(a, a.kick ? `⚽ Empezó el partido<br/>${m.home_team} vs ${m.away_team}` : `${m.home_team} ${gh}-${ga} ${m.away_team}<br/>Minuto ${min != null && m.mov_min_est ? "~" : ""}${min ?? "—"}'`);
