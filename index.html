@@ -945,6 +945,17 @@
     </div>
     <div id="pkStatus" class="muted" style="text-align:center; font-size:12px; margin-bottom:10px;"></div>
     <div id="pkOut"></div>
+    <div class="dd-title" style="margin-top:22px;">Errores de cuota y valor en todas las ligas cargadas</div>
+    <div class="panel" style="margin-bottom:14px;">
+      <div class="muted" style="font-size:12px; margin-bottom:8px;">Busca en todas las ligas que tengas cargadas (sin gastar créditos) las cuotas de Bet365 que están por encima de lo que dice la media de las demás casas. Necesita al menos 2 casas con cuota para ese mercado.</div>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:end; justify-content:center;">
+        <label class="muted" style="font-size:12px;">Mostrar<br/><select id="veKind"><option value="e">Solo posibles errores (≥15%)</option><option value="v" selected>Valor y errores (≥2%)</option><option value="5">Valor ≥5%</option></select></label>
+        <label class="muted" style="font-size:12px;">Casas mínimas<br/><select id="veN"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+        <button onclick="veRun()" style="font-weight:700;">Buscar</button>
+      </div>
+      <div id="veMsg" class="muted" style="text-align:center; font-size:12px; margin:8px 0;"></div>
+      <div id="veOut"></div>
+    </div>
     <div class="dd-title" style="margin-top:22px;">Jugadores y porteros con historial real</div>
     <div class="panel">
       <div class="muted" style="font-size:12px; margin-bottom:8px;">Mira los últimos partidos de cada jugador (datos de ESPN) y muestra los que han superado la línea en al menos la probabilidad mínima de arriba. Elige una liga y el día de arriba.</div>
@@ -5315,11 +5326,12 @@ const PK_M = [
 ];
 const PK_PL = { saves: "paradas (portero)", shotsOnTarget: "tiros a puerta", totalShots: "tiros", foulsCommitted: "faltas cometidas", foulsSuffered: "faltas recibidas", tackles: "entradas" };
 let pkLast = [];
+let pkFairN = 0;
 function pkFair(m, mk, key) {
   const ps = []; (m.bookmakers || []).forEach(b => { const mm = (b.markets || []).find(x => x.key === mk); if (!mm) return;
     const o = /^totals/.test(mk) ? mm.outcomes.filter(x => x.point === cpPt(key, mk)) : mm.outcomes; const names = o.map(outcomeKey), i = names.indexOf(key); if (i < 0 || o.length < 2) return;
     const ip = o.map(x => 1 / x.price), t = ip.reduce((a, c) => a + c, 0); ps.push(ip[i] / t); });
-  return ps.length ? ps.reduce((a, c) => a + c, 0) / ps.length * 100 : null;
+  pkFairN = ps.length; return ps.length ? ps.reduce((a, c) => a + c, 0) / ps.length * 100 : null;
 }
 function pkWin() {
   const v = document.getElementById("pkDay").value, d0 = new Date(); d0.setHours(0, 0, 0, 0); const st = d0.getTime(), day = 864e5, now = Date.now();
@@ -5381,6 +5393,23 @@ function pkRun() {
   out.innerHTML = h;
 }
 
+function veRun() {
+  const out = document.getElementById("veOut"), msg = document.getElementById("veMsg"), kind = document.getElementById("veKind").value, minN = +document.getElementById("veN").value, minEv = kind === "e" ? ERROR_THRESHOLD : kind === "5" ? 0.05 : VALUE_THRESHOLD;
+  let items = []; try { items = cpAll(); } catch (e) { }
+  const now = Date.now(), res = []; let lgs = new Set(), nM = 0, few = 0;
+  items.forEach(({ m, l }) => { const t = Date.parse(m.commence_time); if (!(t > now) || m.mov_live) return; const bk = (m.bookmakers || []).find(b => /bet365/i.test(b.key)); if (!bk) return; nM++;
+    const lg = m.mov_league || (l && l.nm) || ""; let maxN = 0;
+    (bk.markets || []).forEach(mk => { if (!["h2h", "totals", "totals_ht", "btts"].includes(mk.key)) return;
+      mk.outcomes.forEach(o => { const key = outcomeKey(o), fair = pkFair(m, mk.key, key); maxN = Math.max(maxN, pkFairN); if (fair == null || pkFairN < minN || !(o.price > 1)) return; const ev = o.price * fair / 100 - 1; if (ev < minEv || ev > 1.5) return;
+        lgs.add(lg); res.push({ m, lg, t, mk: mk.key, sel: key, price: o.price, fair, ev, n: pkFairN }); }); });
+    if (maxN < minN) few++; });
+  res.sort((a, b) => b.ev - a.ev);
+  const L = { h2h: "Resultado 1X2", totals: "Más/menos goles", totals_ht: "Goles 1ª parte", btts: "Ambos marcan" }, tm = x => new Date(x).toLocaleString("es-ES", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  const nErr = res.filter(r => r.ev >= ERROR_THRESHOLD).length;
+  msg.textContent = `${nM} partidos con cuotas Bet365 revisados` + (few ? ` · ${few} con menos de ${minN} casas (no se pueden comparar)` : "") + ` · ${res.length} resultados` + (nErr ? ` · ${nErr} posibles errores` : "");
+  out.innerHTML = res.length ? `<div style="overflow-x:auto;"><table style="width:100%; font-size:13px;"><tr class="muted" style="font-size:11px; text-align:left;"><th>Partido</th><th>Mercado</th><th>Selección</th><th>Cuota Bet365</th><th>Prob. justa</th><th>Valor</th><th>Casas</th></tr>${res.slice(0, 100).map(r => `<tr><td><b>${r.m.home_team} vs ${r.m.away_team}</b><br/><span class="muted" style="font-size:11px;">${r.lg} · ${tm(r.t)}</span></td><td>${L[r.mk]}</td><td>${r.sel}</td><td>${r.price.toFixed(2)}</td><td>${r.fair.toFixed(0)}%</td><td style="font-weight:700; color:${r.ev >= ERROR_THRESHOLD ? "#E5484D" : "#3ECF8E"};">+${(r.ev * 100).toFixed(1)}%${r.ev >= ERROR_THRESHOLD ? ` <span class="tag-error">POSIBLE ERROR</span>` : ""}</td><td>${r.n}</td></tr>`).join("")}</table></div>${res.length > 100 ? `<div class="muted" style="font-size:12px; text-align:center;">Se muestran los 100 mejores.</div>` : ""}<div class="muted" style="font-size:11px; margin-top:6px;">Una cuota alta frente a la media puede ser un error real o solo una casa que va por delante: confirma en Bet365 antes de apostar.</div>`
+    : `<div class="muted" style="text-align:center; padding:12px;">Nada con estos filtros. Carga más ligas en «Partidos y valor» (botón de cargar todas) o baja el mínimo.</div>`;
+}
 let pkPlBusy = false;
 async function pkPlayers() {
   if (pkPlBusy) return; pkPlBusy = true; prCacheLoad();
