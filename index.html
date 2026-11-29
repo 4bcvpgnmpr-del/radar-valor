@@ -6121,7 +6121,7 @@ async function preSnapPush(force) { try {
     if (!m.bookmakers || m.mov_live) return; const t = Date.parse(m.commence_time); if (!(t > nowT - 600000) || t > nowT + 4 * 86400000) return;
     const al = alarms.filter(a => { if (a.matchId && a.matchId !== m.id && a.matchLabel !== `${m.home_team} vs ${m.away_team}`) return false; if (!a.matchId && a.leagues && a.leagues.length && !a.leagues.includes(lg.id) && !alLgOK(a, null, m.mov_league)) return false; return true; }).map(a => a.id); if (!al.length) return;
     const cells = CP_COLS.map(c => { const key = c[1] === "home" ? m.home_team : c[1] === "away" ? m.away_team : c[1]; const r = cpPick(m.bookmakers, c[0], key); return r ? { lab: c[2], price: r.price, ev: r.ev != null ? r.ev * 100 : null, real: r.fair ? 1 / r.fair : null, diff: r.diff != null ? r.diff : null } : null; }).filter(Boolean);
-    if (cells.length) items.push({ id: m.id, h: m.home_team, a: m.away_team, t, al, cells });
+    if (cells.length) items.push({ id: m.id, h: m.home_team, a: m.away_team, lg: m.mov_league || (lg && lg.nm) || "", t, al, cells });
   });
   const sig = JSON.stringify(items.map(i => [i.id, i.cells.map(c => c.price)])); if (!force && sig === preSnapSig) { preSnapT = Date.now(); return; }
   preSnapT = Date.now(); preSnapSig = sig;
@@ -6377,6 +6377,9 @@ async function aiAutoGrade(silent) {
 }
 setInterval(() => { try { if (aiHist().length) aiAutoGrade(true); } catch (e) { } }, 900000);
 
+function alPart(min, est) { return est && min >= 45 && min <= 47 ? "fin de la 1ª parte o descanso (estimado)" : min <= 45 ? "1ª parte" : "2ª parte"; }
+function alMinTxt(min, est) { return min == null ? "Minuto —" : `Minuto ${est ? "~" : ""}${min}' · ${alPart(min, est)}`; }
+const alLg = l => (l ? `<br/>🏆 ${l}` : "");
 /* ===== Fiabilidad de las alarmas: seguimiento automático ===== */
 const AT_KEY = "radar-alarm-track";
 function alSelTxt(lab, h, a) { const M = { "1": `Gana ${h}`, X: "Empate", "2": `Gana ${a}`, "BTTS+": "Ambos marcan: Sí", "BTTS-": "Ambos marcan: No" }; if (M[lab]) return M[lab]; const m = /^([+-])(\d+(?:\.\d+)?)( HT)?$/.exec(lab); return m ? `${m[1] === "+" ? "Más" : "Menos"} de ${m[2]} goles${m[3] ? " 1ª parte" : ""}` : ""; }
@@ -6662,7 +6665,7 @@ function runAlarmsCore(items) {
         const ev = c.r.ev != null ? c.r.ev * 100 : null, real = c.r.fair ? 1 / c.r.fair : null;
         if (!alIn(c.r.price, a.oMin, a.oMax) || !alIn(ev, a.eMin, a.eMax) || !alIn(real, a.rMin, a.rMax) || !alIn(c.r.diff, a.dMin, a.dMax)) return;
         const k = `${a.id}|${nmz(m.home_team)}|${nmz(m.away_team)}|${c.lab}|${today}`; if (fired.has(k)) return; fired.add(k); any = true;
-        alFire(a, `${m.home_team} vs ${m.away_team}<br/>Selección ${c.lab} a ${c.r.price.toFixed(2)}${ev != null ? ` · valor ${ev >= 0 ? "+" : ""}${ev.toFixed(1)}%` : ""}`, { k: "P|" + k, home: m.home_team, away: m.away_team, mk: a.track || alSelTxt(c.lab, m.home_team, m.away_team), odds: c.r.price, type: "pre" });
+        alFire(a, `${m.home_team} vs ${m.away_team}${alLg(m.mov_league || (lg && lg.nm))}<br/>Selección ${c.lab} a ${c.r.price.toFixed(2)}${ev != null ? ` · valor ${ev >= 0 ? "+" : ""}${ev.toFixed(1)}%` : ""}`, { k: "P|" + k, home: m.home_team, away: m.away_team, mk: a.track || alSelTxt(c.lab, m.home_team, m.away_team), odds: c.r.price, type: "pre" });
       });
     });
   });
@@ -6743,7 +6746,7 @@ function runLiveAlarms(fixtures) {
       if ((a.lo && a.lo.length) || (a.ws && a.ws.length > 1)) return;
       if (a.w) { jobs.push([a, f]); return; }
       const k = a.kick ? `${a.id}|${f.fixture.id}|k` : `${a.id}|${f.fixture.id}|${gh}-${ga}`; if (fired.has(k)) return; fired.add(k); any = true;
-      alFire(a, a.kick ? `⚽ Empezó el partido<br/>${f.teams.home.name} vs ${f.teams.away.name}` : `${f.teams.home.name} ${gh}-${ga} ${f.teams.away.name}<br/>Minuto ${min ?? "—"}'`);
+      alFire(a, a.kick ? `⚽ Empezó el partido<br/>${f.teams.home.name} vs ${f.teams.away.name}${alLg(f.league && f.league.name)}` : `${f.teams.home.name} ${gh}-${ga} ${f.teams.away.name}${alLg(f.league && f.league.name)}<br/>Minuto ${min ?? "—"}' · ${({ "1H": "1ª parte", HT: "descanso", "2H": "2ª parte", ET: "prórroga" })[f.fixture.status.short] || ""}`);
     });
   });
   if (any) { saveAlFired(fired); if (document.getElementById("view-alarms").classList.contains("active")) renderAlarms(); }
@@ -6754,7 +6757,7 @@ function runLiveAlarms(fixtures) {
         const r = await winEval(a, f); if (!r || r.count < a.w.min) continue;
         const k = `${a.id}|${f.fixture.id}|w|${a.w.mode === "last" ? Math.floor((f.fixture.status.elapsed || 0) / Math.max(5, a.w.last)) : "x"}`; if (fr.has(k)) continue; fr.add(k); fa = true;
         const nm = (WIN_KINDS[a.w.kind] || [a.w.kind])[0].toLowerCase();
-        alFire(a, `${f.teams.home.name} ${f.goals.home ?? 0}-${f.goals.away ?? 0} ${f.teams.away.name}<br/>Minuto ${f.fixture.status.elapsed}' · ${nm}: local ${r.h}, visitante ${r.aw} (del ${r.from}' al ${r.to}')${r.approx != null ? ` · contado desde el ${r.approx}', cuando empezó la vigilancia` : ""}`);
+        alFire(a, `${f.teams.home.name} ${f.goals.home ?? 0}-${f.goals.away ?? 0} ${f.teams.away.name}${alLg(f.league && f.league.name)}<br/>Minuto ${f.fixture.status.elapsed}' · ${({ "1H": "1ª parte", HT: "descanso", "2H": "2ª parte", ET: "prórroga" })[f.fixture.status.short] || ""} · ${nm}: local ${r.h}, visitante ${r.aw} (del ${r.from}' al ${r.to}')${r.approx != null ? ` · contado desde el ${r.approx}', cuando empezó la vigilancia` : ""}`);
       } catch (e) { console.warn("alarma de tramo:", e.message); }
     }
     if (fa) { saveAlFired(fr); if (document.getElementById("view-alarms").classList.contains("active")) renderAlarms(); }
@@ -6796,10 +6799,10 @@ function runMovAlarms() {
           key = `${a.id}|${m.id}|w|${a.w.mode === "last" ? Math.floor((min || 0) / Math.max(5, a.w.last)) : "x"}`;
         } else key = `${a.id}|${m.id}|o`;
         const ev = alLoEval(m, lo); if (!ev.ok) return; if (fired.has(key)) return; fired.add(key); any = true;
-        alFire(a, `${m.home_team} ${gh}-${ga} ${m.away_team}<br/>Minuto ${m.mov_min_est ? "~" : ""}${min ?? "—"}'${lines.length ? " · " + lines.join(" · ") : ""}<br/>${alLoText(m, ev.rows)}`, { k: "L|" + key, home: m.home_team, away: m.away_team, mk: a.track || (lo.length ? alLoTxt(lo[0], m.home_team, m.away_team) : ""), odds: !a.track && ev.rows[0] ? ev.rows[0].p : null, min, score: `${gh}-${ga}`, type: "live" }); return;
+        alFire(a, `${m.home_team} ${gh}-${ga} ${m.away_team}${alLg(m.mov_league)}<br/>${alMinTxt(min, m.mov_min_est)}${lines.length ? " · " + lines.join(" · ") : ""}<br/>${alLoText(m, ev.rows)}`, { k: "L|" + key, home: m.home_team, away: m.away_team, mk: a.track || (lo.length ? alLoTxt(lo[0], m.home_team, m.away_team) : ""), odds: !a.track && ev.rows[0] ? ev.rows[0].p : null, min, score: `${gh}-${ga}`, type: "live" }); return;
       }
       const k = a.kick ? `${a.id}|${m.id}|k` : `${a.id}|${m.id}|${gh}-${ga}`; if (fired.has(k)) return; fired.add(k); any = true;
-      alFire(a, a.kick ? `⚽ Empezó el partido<br/>${m.home_team} vs ${m.away_team}` : `${m.home_team} ${gh}-${ga} ${m.away_team}<br/>Minuto ${min != null && m.mov_min_est ? "~" : ""}${min ?? "—"}'`);
+      alFire(a, a.kick ? `⚽ Empezó el partido<br/>${m.home_team} vs ${m.away_team}${alLg(m.mov_league)}` : `${m.home_team} ${gh}-${ga} ${m.away_team}${alLg(m.mov_league)}<br/>${alMinTxt(min, min != null && m.mov_min_est)}`);
     });
   });
   snapSave(); if (any) { saveAlFired(fired); if (document.getElementById("view-alarms").classList.contains("active")) renderAlarms(); }
