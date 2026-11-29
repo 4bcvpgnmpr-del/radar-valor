@@ -6356,11 +6356,21 @@ function aiParseGrade(o, r) {
   const g = /(?:gana|victoria de|1x2:?)\s+(.+)$/.exec(m); if (g && !/ o /.test(g[1])) { const t = nm(g[1]); if (near(nm(o.h), t)) return res === "H" ? "w" : "l"; if (near(nm(o.a), t)) return res === "A" ? "w" : "l"; }
   return null;
 }
+let aiSrcMsg = "";
 async function aiResults(t0, t1) {
   if (t1 == null) t1 = t0; const day = d => { const x = new Date(d); return `${x.getUTCFullYear()}${String(x.getUTCMonth() + 1).padStart(2, "0")}${String(x.getUTCDate()).padStart(2, "0")}`; }, rng = day(t0 - 86400000) + "-" + day(t1 + 86400000);
   if (aiResMemo[rng] && Date.now() - aiResMemo[rng].t < 600000) return aiResMemo[rng].list;
   prInit(); const slugs = [...document.querySelectorAll("#plLeague option")].map(o => o.value), list = [], nm = x => (typeof msNorm === "function" ? msNorm(x) : String(x).toLowerCase());
   await prPool(slugs, 8, async sl => { try { const j = await espnGet(`${sl}/scoreboard?dates=${rng}&limit=300`); (j.events || []).forEach(e => { const c = (e.competitions || [])[0]; if (!c) return; const t = (c.status || e.status || {}).type || {}; if (!t.completed) return; const hc = c.competitors.find(x => x.homeAway === "home"), ac = c.competitors.find(x => x.homeAway === "away"); if (!hc || !ac) return; list.push({ h: nm(hc.team.displayName || hc.team.name), a: nm(ac.team.displayName || ac.team.name), hg: +hc.score, ag: +ac.score, t: Date.parse(e.date), hh: (hc.linescores || []).length > 1 ? +hc.linescores[0].value : null, ha: (ac.linescores || []).length > 1 ? +ac.linescores[0].value : null, id: String(e.id), sl }); }); } catch (e) { } });
+  const seen = new Set(list.map(z => z.h + "|" + z.a + "|" + Math.round(z.t / 36e5))), add = z => { const k = z.h + "|" + z.a + "|" + Math.round(z.t / 36e5); if (!seen.has(k)) { seen.add(k); list.push(z); } };
+  try { if (movKeyGet()) { if (!movResCache || Date.now() - movResCache.t > 600000) { const r = await fetch("https://moviodds.com/results?sport=soccer" + movKQ()); if (!r.ok) throw new Error("HTTP " + r.status); const j = await r.json(); movResCache = { t: Date.now(), list: (j.results || []).filter(x => x.status === "finished" && x.final_score).map(x => ({ x, h: nm(x.home), a: nm(x.away), t: Date.parse(x.finished_at) })) }; }
+      movResCache.list.forEach(z => { const sc = /(\d+)\s*-\s*(\d+)/.exec(z.x.final_score || ""); if (!sc || isNaN(z.t)) return; const p1 = (z.x.periods || []).find(p => /1st|first/i.test(p.name)), hs = p1 && /(\d+)\s*-\s*(\d+)/.exec(p1.score || "");
+        add({ h: z.h, a: z.a, hg: +sc[1], ag: +sc[2], t: z.t - 2 * 36e5, hh: hs ? +hs[1] : null, ha: hs ? +hs[2] : null, id: null, sl: null }); }); } } catch (e) { aiSrcMsg = "Resultados de Bet365: " + String(e.message).slice(0, 80); }
+  try { const j = await espnGet(`all/scoreboard?dates=${rng}&limit=1000`); (j.events || []).forEach(e => { const c = (e.competitions || [])[0]; if (!c) return; const t = (c.status || e.status || {}).type || {}; if (!t.completed) return; const hc = c.competitors.find(x => x.homeAway === "home"), ac = c.competitors.find(x => x.homeAway === "away"); if (!hc || !ac) return; add({ h: nm(hc.team.displayName || hc.team.name), a: nm(ac.team.displayName || ac.team.name), hg: +hc.score, ag: +ac.score, t: Date.parse(e.date), hh: (hc.linescores || []).length > 1 ? +hc.linescores[0].value : null, ha: (ac.linescores || []).length > 1 ? +ac.linescores[0].value : null, id: String(e.id), sl: ((e.uid || "").match(/l:(\d+)/) || [])[1] ? null : null }); }); } catch (e) { }
+  const fk = getFootballKey(); aiSrcMsg = "";
+  if (fk) { const ds = []; for (let d = t0 - 36e5 * 6; d <= t1 + 864e5; d += 864e5) { const x = new Date(d).toISOString().slice(0, 10); if (!ds.includes(x)) ds.push(x); }
+    for (const dd of ds.slice(0, 6)) { try { const rs = await apiFootball(`/fixtures?date=${dd}`, fk); rs.forEach(f => { if (!["FT", "AET", "PEN"].includes(f.fixture.status.short)) return; const ft = f.score && f.score.fulltime && f.score.fulltime.home != null ? f.score.fulltime : f.goals, ht = (f.score && f.score.halftime) || {}; if (ft.home == null) return;
+        add({ h: nm(f.teams.home.name), a: nm(f.teams.away.name), hg: +ft.home, ag: +ft.away, t: Date.parse(f.fixture.date), hh: ht.home != null ? +ht.home : null, ha: ht.away != null ? +ht.away : null, id: null, sl: null }); }); } catch (e) { aiSrcMsg = "API-Football: " + String(e.message).slice(0, 120); } } }
   aiResMemo[rng] = { t: Date.now(), list }; return list;
 }
 async function aiAutoGrade(silent) {
@@ -6391,15 +6401,16 @@ async function alTrackPull() {
   const px = getFdProxy(); if (!px || !syncOn()) return; try { const r = await fetch(`${px}/alarms/log?token=${encodeURIComponent(syncTok())}`); if (!r.ok) return; const j = await r.json(), l = atGet(), have = new Set(l.map(x => x.k)); let n = 0;
     (j.log || []).forEach(x => { if (!have.has(x.k)) { l.push(Object.assign({ res: "" }, x)); n++; } }); if (n) atSave(l.sort((a, b) => a.t - b.t)); } catch (e) { }
 }
-let atBusy = false;
+let atBusy = false, atMsg = "";
+function atMark(k, r) { const l = atGet(), x = l.find(q => q.k === k); if (x) { x.res = r; x.man = 1; atSave(l); alTrkRender(); } }
 async function alTrackGrade() {
   if (atBusy) return; atBusy = true;
   try { await alTrackPull(); const l = atGet(), now = Date.now(), todo = l.filter(r => !r.res && r.t > now - 9 * 864e5 && r.t < now - 30 * 60000); if (!todo.length) { alTrkRender(); return; }
-    const lists = await aiResults(Math.min(...todo.map(r => r.t)) - 6 * 36e5, Math.min(now, Math.max(...todo.map(r => r.t)) + 6 * 864e5)); let ch = 0;
+    const lists = await aiResults(Math.min(...todo.map(r => r.t)) - 6 * 36e5, Math.min(now, Math.max(...todo.map(r => r.t)) + 6 * 864e5)); let ch = 0, miss = 0;
     for (const r of todo) { const hn = betN(r.home), an = betN(r.away), z = lists.filter(z => z.t >= r.t - 4 * 36e5 && z.t <= r.t + 6 * 864e5 && betNear(z.h, hn) && betNear(z.a, an)).sort((x, y) => x.t - y.t)[0];
-      if (!z) { if (now - r.t > 3 * 864e5) { r.res = "n"; ch++; } continue; }
+      if (!z) { miss++; if (now - r.t > 3 * 864e5) { r.res = "n"; ch++; } continue; }
       let g = null; try { const gp = await betGradePlayer(r.mk, z); g = gp === undefined ? betGradeText(r.mk, z) : gp; } catch (e) { g = null; } r.res = g === "w" || g === "l" || g === "v" ? g : "n"; ch++; }
-    if (ch) atSave(l); } catch (e) { } finally { atBusy = false; }
+    if (ch) atSave(l); atMsg = miss ? `No encontré el resultado de ${miss} aviso${miss > 1 ? "s" : ""} (puede que el partido no haya terminado todavía o que ninguna fuente lo cubra). ${aiSrcMsg ? aiSrcMsg + ". " : ""}Mientras tanto puedes marcarlos tú con los botones.` : ""; } catch (e) { atMsg = "Error al comprobar: " + e.message; } finally { atBusy = false; }
   alTrkRender();
 }
 function alTrkRender() {
@@ -6409,8 +6420,9 @@ function alTrkRender() {
   const rows = Object.values(g).sort((a, b) => b.n - a.n), hit = o => o.w + o.l ? o.w * 100 / (o.w + o.l) : null;
   const tbl = `<div style="overflow-x:auto;"><table style="width:100%; font-size:13px;"><tr class="muted" style="font-size:11px; text-align:left;"><th>Alarma</th><th>Avisos</th><th>✅</th><th>❌</th><th>⏳</th><th>Acierto</th><th>Beneficio*</th></tr>${rows.map(o => { const h = hit(o); return `<tr><td>${o.name}</td><td>${o.n}</td><td>${o.w}</td><td>${o.l}</td><td>${o.p}</td><td style="font-weight:700; color:${h == null ? "inherit" : h >= 65 ? "#3ECF8E" : h >= 50 ? "#F0B429" : "#E5484D"};">${h == null ? "–" : h.toFixed(0) + "%"}${h != null && o.w + o.l < 20 ? ` <span class="muted" style="font-size:10px; font-weight:400;">(pocos datos)</span>` : ""}</td><td style="color:${o.bn ? (o.pr >= 0 ? "#3ECF8E" : "#E5484D") : "inherit"};">${o.bn ? (o.pr >= 0 ? "+" : "") + o.pr.toFixed(2) + " u (" + o.bn + ")" : "–"}</td></tr>`; }).join("")}</table></div><div class="muted" style="font-size:11px; margin:6px 0 10px;">*Beneficio en unidades apostando 1 a cada aviso, solo en los que se guardó la cuota. Con menos de 20 avisos resueltos el porcentaje no es concluyente.</div>`;
   const tm = t => new Date(t).toLocaleString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }), ic = { w: "✅", l: "❌", v: "➖", n: "❔", "": "⏳" };
-  const last = l.slice().sort((a, b) => b.t - a.t).slice(0, 12).map(r => `<div style="font-size:12px; padding:3px 0; border-top:1px solid rgba(128,128,128,.15);">${ic[r.res || ""]} <b>${r.home} vs ${r.away}</b> · ${r.mk}${r.odds ? " @" + (+r.odds).toFixed(2) : ""} <span class="muted">· ${r.name} · ${tm(r.t)}${r.res === "n" ? " · no se pudo comprobar" : ""}</span></div>`).join("");
-  el.innerHTML = tbl + last + `<div style="text-align:center; margin-top:8px;"><button class="small ghost" onclick="alTrackGrade()">Comprobar ahora</button> <button class="small ghost" onclick="if(confirm('¿Borrar el seguimiento de fiabilidad?')){atSave([]);alTrkRender();}">Borrar seguimiento</button></div>`;
+  const old = r => (!r.res || r.res === "n") && Date.now() - r.t > 2.5 * 36e5, btn = r => old(r) ? ` <button class="small ghost" onclick="atMark('${r.k}','w')">✅</button><button class="small ghost" onclick="atMark('${r.k}','l')">❌</button><button class="small ghost" onclick="atMark('${r.k}','v')">➖</button>` : "";
+  const last = l.slice().sort((a, b) => b.t - a.t).slice(0, 12).map(r => `<div style="font-size:12px; padding:3px 0; border-top:1px solid rgba(128,128,128,.15);">${ic[r.res || ""]} <b>${r.home} vs ${r.away}</b> · ${r.mk}${r.odds ? " @" + (+r.odds).toFixed(2) : ""} <span class="muted">· ${r.name} · ${tm(r.t)}${r.res === "n" ? " · no se pudo comprobar" : ""}${r.man ? " · marcado por ti" : ""}</span>${btn(r)}</div>`).join("");
+  el.innerHTML = tbl + (atMsg ? `<div class="muted" style="font-size:11.5px; margin:6px 0; color:#F0B429;">${atMsg}</div>` : "") + last + `<div style="text-align:center; margin-top:8px;"><button class="small ghost" onclick="alTrackGrade()">Comprobar ahora</button> <button class="small ghost" onclick="if(confirm('¿Borrar el seguimiento de fiabilidad?')){atSave([]);alTrkRender();}">Borrar seguimiento</button></div>`;
 }
 /* ===== Validación automática de Mis apuestas ===== */
 let betGradeBusy = false;
@@ -6433,6 +6445,7 @@ function betGradeText(mer, z) {
   return aiParseGrade({ mercado: txt, h: z.h, a: z.a }, r);
 }
 async function betGradePlayer(mer, z) {
+  if (!z.sl || !z.id) return undefined;
   const m = betPlain(mer); let st = null; for (const [re, k] of BET_ST) if (re.test(m)) { st = k; break; } if (!st) return undefined;
   const ln = /(\d+)\s*\+/.exec(m), ov = /(?:mas|over)\s*(?:de\s*)?(\d+(?:[.,]\d+)?)/.exec(m), un = /(?:menos|under)\s*(?:de\s*)?(\d+(?:[.,]\d+)?)/.exec(m);
   if (/ambos|empate|\bgana\b|\b1x\b|\bx2\b|\b12\b|doble/.test(m)) return undefined;
