@@ -4724,9 +4724,50 @@ async function lgLoad() {
     rows = en.map(e => { const st = {}; (e.stats || []).forEach(x => st[x.name] = x.value); return { id: String(e.team.id), n: e.team.displayName || e.team.name, pj: st.gamesPlayed, g: st.wins, e: st.ties, p: st.losses, gf: st.pointsFor, gc: st.pointsAgainst, dg: st.pointDifferential, pts: st.points, rk: st.rank }; }).sort((a, b) => (a.rk || 99) - (b.rk || 99)); } catch (e) { }
   if (!rows.length) { try { const t = await espnGet(`${slug}/teams`); teams = (((t.sports || [])[0] || {}).leagues || [{}])[0].teams || []; teams = teams.map(x => ({ id: String(x.team.id), n: x.team.displayName || x.team.name })); } catch (e) { msg.textContent = "Error: " + e.message; return; } }
   msg.textContent = "";
+  const lgLabel = (document.getElementById("lgSel").selectedOptions[0] || {}).textContent || "", lgNames = (rows.length ? rows.map(r => r.n) : teams.map(t => t.n));
   const link = (id, n) => `<a class="vs-a" style="display:inline-flex; align-items:center; gap:8px; font-weight:700;" onclick="vsTeam('${slug}','${id}')">${vsLg(id)}${n}</a>`;
   box.innerHTML = rows.length ? `<div class="vs-tw" style="margin:0;"><table class="vs-t"><tr><th>#</th><th class="l">EQUIPO</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>PTS</th></tr>${rows.map((r, i) => `<tr><td>${r.rk || i + 1}</td><td class="l">${link(r.id, r.n)}</td><td>${r.pj ?? ""}</td><td>${r.g ?? ""}</td><td>${r.e ?? ""}</td><td>${r.p ?? ""}</td><td>${r.gf ?? ""}</td><td>${r.gc ?? ""}</td><td>${r.dg ?? ""}</td><td><b>${r.pts ?? ""}</b></td></tr>`).join("")}</table></div>`
     : `<div class="prg-grid">${teams.map(t => `<div class="plc" style="padding:12px 14px;">${link(t.id, t.n)}</div>`).join("") || '<div class="muted">Sin datos para esta liga.</div>'}</div>`;
+  box.insertAdjacentHTML("beforeend", `<div id="lgProj"></div>`); lgProj(lgLabel, lgNames);
+}
+/* ===== Proyección de temporada (BSD): probabilidades de título, Europa, descenso ===== */
+const bsdNm = x => (typeof msNorm === "function" ? msNorm(x) : String(x).toLowerCase());
+async function bsdProj(lid) {
+  const ck = "radar-bsd-proj-" + lid; try { const c = JSON.parse(localStorage.getItem(ck) || "null"); if (c && Date.now() - c.t < 3 * 36e5) return c.j; } catch (e) { }
+  const j = await bsdGet(`leagues/${lid}/projections/`); try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), j })); } catch (e) { } return j;
+}
+async function bsdLeagueList() {
+  try { const c = JSON.parse(localStorage.getItem("radar-bsd-leagues") || "null"); if (c && Date.now() - c.t < 6048e5 && c.l.length) return c.l; } catch (e) { }
+  const out = []; for (let off = 0; off < 1200; off += 200) { const j = await bsdGet(`leagues/?limit=200&offset=${off}`), a = Array.isArray(j) ? j : (j.results || []); a.forEach(x => out.push({ id: x.id, name: x.name || "", country: typeof x.country === "object" && x.country ? x.country.name : x.country || "" })); if (a.length < 200) break; }
+  try { localStorage.setItem("radar-bsd-leagues", JSON.stringify({ t: Date.now(), l: out })); } catch (e) { } return out;
+}
+async function bsdLeagueFor(label, teamNames) {
+  const toks = bsdNm(label).split(/\s+/).filter(w => w.length >= 4), list = await bsdLeagueList(), want = new Set(teamNames.map(bsdNm));
+  const cands = list.map(l => { const n = bsdNm(l.name + " " + l.country); return { l, sc: toks.filter(t => n.includes(t)).length }; }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 6);
+  for (const c of cands) { try { const pj = await bsdProj(c.l.id); if (!pj || !pj.available || !(pj.teams || []).length) continue;
+    const hit = pj.teams.filter(t => { const n = bsdNm(t.team_name); return [...want].some(w => w && (w === n || w.includes(n) || n.includes(w))); }).length; if (hit >= Math.max(4, Math.round(pj.teams.length * 0.6))) return { id: c.l.id, proj: pj }; } catch (e) { } }
+  return null;
+}
+function bsdProjTable(pj) {
+  const zs = (pj.zones || []).slice(0, 5), pc = x => x == null ? "–" : (x * 100 >= 99.5 ? "100" : (x * 100).toFixed(x < 0.1 ? 1 : 0)) + "%", col = x => x >= 0.5 ? "#3ECF8E" : x >= 0.2 ? "#8FD694" : "inherit";
+  const zc = z => z.type === "relegation" ? "#E5484D" : "#3ECF8E";
+  return `<div class="vs-tw" style="margin:0;"><table class="vs-t"><tr><th>#</th><th class="l">EQUIPO</th><th>PTS</th><th>PTS FINAL</th><th>POS. ESP.</th><th>1º</th>${zs.map(z => `<th title="${z.label}">${z.label.length > 14 ? z.label.slice(0, 13) + "…" : z.label}</th>`).join("")}</tr>${(pj.teams || []).map((t, i) => `<tr><td>${i + 1}</td><td class="l"><b>${t.team_name}</b></td><td>${t.points}</td><td>${(+t.exp_points).toFixed(1)}</td><td>${(+t.exp_position).toFixed(1)}</td><td style="color:${col(t.p_first)};">${pc(t.p_first)}</td>${zs.map(z => { const v = (t.zones || {})[z.key]; return `<td style="color:${v >= 0.3 ? zc(z) : "inherit"}; font-weight:${v >= 0.3 ? 700 : 400};">${pc(v)}</td>`; }).join("")}</tr>`).join("")}</table></div><div class="muted" style="font-size:11px; margin:6px 2px;">Simulación de BSD (10.000 repeticiones de lo que queda de temporada, ${pj.remaining} partidos). Actualizada ${pj.computed_at ? new Date(pj.computed_at).toLocaleString("es-ES", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}. No cuenta desempates por enfrentamiento directo ni sanciones. Son estimaciones.</div>`;
+}
+async function lgProj(label, names) {
+  const box = document.getElementById("lgProj"); if (!box) return; if (!bsdOn()) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="muted" style="text-align:center; font-size:12px;">Buscando la proyección de la temporada…</div>`;
+  try { const r = await bsdLeagueFor(label, names); if (document.getElementById("lgProj") !== box) return; box.innerHTML = r ? `<div class="pl-k" style="margin:18px 0 8px;">PROYECCIÓN DE LA TEMPORADA · BSD</div>` + bsdProjTable(r.proj) : `<div class="muted" style="text-align:center; font-size:12px;">BSD no tiene proyección para esta liga (copas, fases de grupos o calendario incompleto).</div>`; } catch (e) { box.innerHTML = `<div class="muted" style="text-align:center; font-size:12px;">No se pudo cargar la proyección: ${e.message}</div>`; }
+}
+async function msProjBox(home, away) {
+  if (!bsdOn()) return; try {
+    let b = null; for (const dd of [0, 1, -1, 2]) { b = await vsBsd({ hn: home, an: away, date: new Date(Date.now() + dd * 864e5).toISOString() }).catch(() => null); if (b && b.ev) break; } if (!b || !b.ev) return;
+    const lid = b.ev.league_id != null ? b.ev.league_id : (b.ev.league && b.ev.league.id); if (lid == null) return; const pj = await bsdProj(lid); if (!pj || !pj.available) return;
+    const find = n => { const w = ppNm(n); return (pj.teams || []).find(t => { const v = ppNm(t.team_name); const [sh, lo] = v.length <= w.length ? [v, w] : [w, v]; return sh.length >= 1 && sh.every(x => lo.includes(x)); }); };
+    const th = find(home), ta = find(away); if (!th && !ta) return; if (!msCtx2 || msCtx2.home !== home) return; const body = document.getElementById("ms-body"); if (!body || body.querySelector("#ms-proj")) return;
+    const zs = pj.zones || [], line = t => { if (!t) return ""; const top = zs.map(z => ({ z, v: (t.zones || {})[z.key] || 0 })).filter(x => x.v >= 0.05).sort((a, c) => c.v - a.v).slice(0, 3);
+      return `<div style="margin:6px 0;"><b>${t.team_name}</b> · ${t.played} PJ, ${t.points} pts · acabará ~${(+t.exp_position).toFixed(1)}º (${(+t.exp_points).toFixed(0)} pts)${t.p_first >= 0.02 ? ` · título ${(t.p_first * 100).toFixed(0)}%` : ""}${top.map(x => ` · <span style="color:${x.z.type === "relegation" ? "#E5484D" : "#3ECF8E"};">${x.z.label} ${(x.v * 100).toFixed(0)}%</span>`).join("")}</div>`; };
+    body.insertAdjacentHTML("beforeend", `<div id="ms-proj" class="panel" style="margin-top:14px;"><div class="pl-k" style="margin-bottom:6px;">CONTEXTO DE TEMPORADA · BSD</div>${line(th)}${line(ta)}<div class="muted" style="font-size:11px;">Probabilidades de la simulación de BSD. Un equipo con mucho en juego (título, Europa o descenso) suele salir más motivado que uno ya salvado.</div></div>`);
+  } catch (e) { }
 }
 /* ===== Rachas de equipos (ESPN) ===== */
 let ttRes = [], ttBusy = false, ttC = "all", ttV = "all";
@@ -5844,7 +5885,8 @@ async function msBsdLeague(home, away) {
   for (let i = 0; i < 8 && url; i++) { const j = await bsdGet(url); (j.results || []).forEach(e => { const hg = e.home_score, ag = e.away_score; if (hg == null || ag == null || !e.home_team || !e.away_team) return; const ht = e.home_score_ht != null ? [e.home_score_ht, e.away_score_ht] : e.halftime_score ? [e.halftime_score.home, e.halftime_score.away] : e.ht_score ? [e.ht_score.home, e.ht_score.away] : [null, null]; out.push({ d: String(e.date || e.start_time || e.event_date || e.kickoff || ""), h: e.home_team, a: e.away_team, hg: Number(hg), ag: Number(ag), hh: ht[0] != null ? Number(ht[0]) : null, ha: ht[1] != null ? Number(ht[1]) : null }); }); url = j.next ? j.next.replace(/^.*\/api\/v2\//, "") : null; }
   if (!out.length) throw new Error("BSD no tiene partidos terminados de esta liga"); out.sort((x, y) => x.d.localeCompare(y.d)); try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), f: out })); } catch (e) { } return out;
 }
-async function openMatchSheet(home, away, leagueId, leagueName) {
+async function openMatchSheet(home, away, leagueId, leagueName) { await openMatchSheet0(home, away, leagueId, leagueName); msProjBox(home, away); }
+async function openMatchSheet0(home, away, leagueId, leagueName) {
   const ov = document.getElementById("match-overlay"), body = document.getElementById("ms-body");
   ov.style.display = "flex"; document.body.style.overflow = "hidden";
   msCtx = home; msCtx2 = { home, away, leagueId };
