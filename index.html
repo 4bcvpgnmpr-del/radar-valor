@@ -90,6 +90,7 @@
   .cptable { border-collapse:separate; border-spacing:0 8px; }
   .cptable thead th { background:#1EC8A5; color:#06231A; border-radius:8px; font-size:11px; font-weight:700; text-transform:none; padding:7px 8px; white-space:nowrap; }
   .cptable thead th.hs { background:#1EC8A5; }
+  @media (min-width:1101px) { #view-coupon .cptable thead th { position:sticky; top:var(--hdrH, 66px); z-index:15; box-shadow:0 8px 0 0 var(--pgbg, #0A0D12), 0 -8px 0 0 var(--pgbg, #0A0D12); } }
   .cptable td { border-top:none; padding:6px 8px; background:transparent; vertical-align:middle; }
   .cptable tr.cpday td { background:transparent; color:#7C8797; padding:10px 4px 2px; font-size:12px; text-transform:capitalize; }
   .cptable td.cm { padding:0 6px 0 0; }
@@ -5395,6 +5396,10 @@ function pkRun() {
   out.innerHTML = h;
 }
 
+/* Cabecera de mercados fija al hacer scroll: se queda justo debajo de la barra superior */
+function stickVars() { try { const h = document.querySelector("header"), r = document.documentElement; if (h) r.style.setProperty("--hdrH", Math.round(h.getBoundingClientRect().height) + "px"); let c = getComputedStyle(document.body).backgroundColor; if (!c || /rgba\(0, 0, 0, 0\)|transparent/.test(c)) c = getComputedStyle(document.documentElement).backgroundColor; r.style.setProperty("--pgbg", c); } catch (e) { } }
+window.addEventListener("resize", stickVars); window.addEventListener("load", () => setTimeout(stickVars, 300));
+try { new MutationObserver(() => setTimeout(stickVars, 50)).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] }); new MutationObserver(() => setTimeout(stickVars, 50)).observe(document.body, { attributes: true, attributeFilter: ["class", "data-theme"] }); } catch (e) { }
 function veRun() {
   const out = document.getElementById("veOut"), msg = document.getElementById("veMsg"), kind = document.getElementById("veKind").value, minN = +document.getElementById("veN").value, minEv = kind === "e" ? ERROR_THRESHOLD : kind === "5" ? 0.05 : VALUE_THRESHOLD;
   let items = []; try { items = cpAll(); } catch (e) { }
