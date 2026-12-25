@@ -693,6 +693,48 @@
   .al-item .t { font-weight:600; font-size:13px; } .al-item .d { font-size:12px; color:#7C8797; margin-top:2px; }
   @media (max-width:900px) { .al-grid { grid-template-columns:repeat(2,1fr); } }
   @media (max-width:720px) { .dash-grid { grid-template-columns:repeat(2,1fr); } .acc-grid { grid-template-columns:1fr 1fr; } header { position:static; } }
+  /* ---- Marcadores ---- */
+  .sc-top { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+  .sc-tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .sc-tab, .sc-chip { background:#141A23; border:1px solid #1A212B; color:#C9D1DB; border-radius:999px; padding:7px 14px; font-size:13px; cursor:pointer; }
+  .sc-tab.on, .sc-chip.on { background:#0F2A1F; border-color:#3ECF8E; color:#3ECF8E; }
+  .sc-q { flex:1; min-width:140px; background:#141A23; border:1px solid #1A212B; color:#E6EAF0; border-radius:999px; padding:8px 14px; font-size:13px; }
+  .sc-days { display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; }
+  .sc-d { flex:0 0 auto; min-width:54px; text-align:center; background:#141A23; border:1px solid #1A212B; border-radius:12px; padding:6px 8px; cursor:pointer; color:#9AA5B1; font-size:11px; }
+  .sc-d b { display:block; font-size:16px; color:#E6EAF0; }
+  .sc-d.on { border-color:#3ECF8E; background:#0F2A1F; } .sc-d.on b { color:#3ECF8E; }
+  .sc-lg { margin:14px 0 6px; font-size:12px; font-weight:700; letter-spacing:.04em; color:#9AA5B1; text-transform:uppercase; display:flex; justify-content:space-between; }
+  .sc-row { display:grid; grid-template-columns:30px 62px minmax(0,1fr) 34px; gap:8px; align-items:center; background:#10151C; border:1px solid #1A212B; border-radius:12px; padding:8px 10px; margin-bottom:6px; cursor:pointer; }
+  .sc-row:hover { border-color:#2A3441; }
+  .sc-star { background:none; border:0; color:#7C8797; font-size:17px; cursor:pointer; padding:0; }
+  .sc-star.on { color:#F5C542; }
+  .sc-st1 { font-size:12px; color:#9AA5B1; text-align:center; line-height:1.25; }
+  .sc-st1.live { color:#3ECF8E; font-weight:700; }
+  .sc-tm { display:flex; align-items:center; gap:7px; font-size:14px; color:#E6EAF0; min-width:0; padding:2px 0; }
+  .sc-tm span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+  .sc-tm img { width:18px; height:18px; object-fit:contain; }
+  .sc-tm b { margin-left:auto; font-variant-numeric:tabular-nums; }
+  .sc-sc { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .sc-od { grid-column:2 / 5; font-size:11px; color:#7C8797; }
+  .sc-tab2 { display:flex; gap:6px; margin:8px 0 10px; flex-wrap:wrap; }
+  .sc-bar { display:grid; grid-template-columns:46px 1fr 46px; gap:8px; align-items:center; font-size:12px; margin:7px 0; }
+  .sc-bar .nm { grid-column:1 / 4; text-align:center; color:#9AA5B1; font-size:11px; }
+  .sc-bar .tr { display:flex; height:6px; border-radius:3px; overflow:hidden; background:#1A212B; }
+  .sc-bar .tr i { display:block; background:#3ECF8E; } .sc-bar .tr u { display:block; background:#4F8EF7; flex:1; text-decoration:none; }
+  .sc-tb { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:12px; }
+  .sc-tb th, .sc-tb td { padding:5px 4px; text-align:right; border-bottom:1px solid #1A212B; white-space:nowrap; }
+  .sc-tb th:first-child, .sc-tb td:first-child { text-align:left; position:sticky; left:0; background:#10151C; }
+  .sc-tb th { color:#7C8797; font-weight:600; }
+  .sc-pp { border:1px solid #1A212B; border-radius:12px; padding:10px 12px; margin-bottom:8px; background:#10151C; }
+  .sc-pp .h { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .sc-pp .n { font-weight:700; font-size:14px; } .sc-pp .s { font-size:11px; color:#7C8797; }
+  .sc-pp .tg { font-size:12px; font-weight:700; padding:3px 9px; border-radius:6px; white-space:nowrap; }
+  .sc-pp .tg.o { background:#0F2A1F; color:#3ECF8E; } .sc-pp .tg.u { background:#2A1620; color:#FF6B81; }
+  .sc-pp .t { font-size:13px; margin:6px 0; color:#C9D1DB; }
+  .sc-dots { display:flex; gap:3px; align-items:center; } .sc-dots i { flex:1; height:5px; border-radius:3px; background:#FF6B81; } .sc-dots i.h { background:#3ECF8E; }
+  .sc-dots em { font-style:normal; font-size:12px; font-weight:700; margin-left:8px; white-space:nowrap; }
+  .sc-flt { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; font-size:12px; color:#9AA5B1; }
+  .sc-flt select { background:#141A23; color:#E6EAF0; border:1px solid #1A212B; border-radius:8px; padding:5px 8px; }
 </style>
 </head>
 <body>
@@ -707,6 +749,7 @@
       <div class="sidebar-section">Hoy</div>
       <button class="side-btn active" data-v="home" onclick="switchView('home')"><svg class="icon" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Inicio</button>
       <button class="side-btn" data-v="live" onclick="switchView('live')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/></svg> En vivo</button>
+      <button class="side-btn" data-v="scores" onclick="switchView('scores')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14"/></svg> Marcadores</button>
       <button class="side-btn" data-v="partidos" onclick="switchView('partidos')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l3 3M18 6l-3 3M6 18l3-3M18 18l-3-3"/></svg> Partidos y valor</button>
       <button class="side-btn" data-v="picks" onclick="switchView('picks')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg> Selección del día</button>
       <button class="side-btn" data-v="ai" onclick="switchView('ai')"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg> Ideas de la IA</button>
@@ -999,6 +1042,32 @@
       <div id="daydash-content"></div>
     </div>
     </details>
+  </div>
+
+    <div id="view-scores" class="view">
+    <div class="sc-top">
+      <div class="sc-tabs" id="scSport">
+        <button class="sc-tab on" data-s="soccer" onclick="scSet('sport','soccer')">⚽ Fútbol</button>
+        <button class="sc-tab" data-s="basketball" onclick="scSet('sport','basketball')">🏀 Baloncesto</button>
+      </div>
+      <input id="scQ" class="sc-q" type="search" placeholder="🔍 Equipo o liga…" oninput="scSet('q',this.value)" autocomplete="off" />
+      <button class="sc-chip" id="scFavB" onclick="scSet('fav',!SC.fav)">☆ Favoritos</button>
+      <button class="sc-chip" id="scOddB" onclick="scSet('odds',!SC.odds)">💰 Cuotas</button>
+      <button class="sc-chip" onclick="scLoad(true)" title="Actualizar">↻</button>
+    </div>
+    <div class="sc-days" id="scDays"></div>
+    <div class="sc-tabs sc-st" id="scState">
+      <button class="sc-tab on" data-s="all" onclick="scSet('st','all')">Todos</button>
+      <button class="sc-tab" data-s="in" onclick="scSet('st','in')">En vivo</button>
+      <button class="sc-tab" data-s="pre" onclick="scSet('st','pre')">Próximos</button>
+      <button class="sc-tab" data-s="post" onclick="scSet('st','post')">Finalizados</button>
+      <button class="sc-chip" id="scDayAn" style="display:none; margin-left:auto;" onclick="scAnalyzeDay()">📈 Tendencias de jugadores del día</button>
+    </div>
+    <div class="pg-count" id="scMsg"></div>
+    <div id="scList"></div>
+    <div id="scDayBox"></div>
+    <div class="muted" style="text-align:center; font-size:11px; margin:14px 0;">Datos de ESPN (gratis, no gastan la cuota de MoviOdds). Horas en tu zona horaria. Las ligas pequeñas que ESPN no cubre no aparecen aquí.</div>
+    <div id="sc-modal" class="cp-modal" onclick="if (event.target === this) scClose()"><div class="cp-mbox wide" style="max-height:88vh;"><div class="cp-mh"><b id="scMT"></b><button class="pg-nav" onclick="scClose()" style="width:30px; height:30px; font-size:14px;">✕</button></div><div id="scMB"></div></div></div>
   </div>
 
   <div id="view-live" class="view">
@@ -7403,6 +7472,198 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("SW no registrado:", e));
   });
 }
+</script>
+<script>
+/* ===== Marcadores en vivo (ESPN) + estadísticas + tendencias de jugadores de baloncesto ===== */
+const SC = { sport: "soccer", day: null, st: "all", q: "", fav: false, odds: false, ev: [], busy: false, err: "", timer: null, tab: "est", cur: null, an: { n: 10, th: 0.8, stat: "", min: 16 } };
+const SC_BASE = "https://site.api.espn.com/apis/site/v2/sports/";
+const SC_BK = [["nba", "NBA"], ["wnba", "WNBA"], ["mens-college-basketball", "NCAA masculino"], ["womens-college-basketball", "NCAA femenino"]];
+const scMem = {}, scFavGet = () => { try { return JSON.parse(localStorage.getItem("radar-sc-fav") || "{}"); } catch (e) { return {}; } };
+const scEsc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const scYmd = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+async function scGet(url) {
+  try { const r = await fetch(url); if (!r.ok) throw new Error("ESPN " + r.status); return await r.json(); }
+  catch (e) { const px = typeof getFdProxy === "function" ? getFdProxy() : ""; if (!px) throw e; const r = await fetch(px + "/espnx/" + url.replace(/^https:\/\//, "")); if (!r.ok) throw new Error("ESPN " + r.status); return await r.json(); }
+}
+async function scPool(items, n, fn) { const out = []; let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; try { out[k] = await fn(items[k], k); } catch (e) { out[k] = null; } } })); return out; }
+function scTr(s) {
+  return String(s || "").replace(/End of (\w+) Quarter/i, "Fin del $1 cuarto").replace(/(\d)(st|nd|rd|th) Quarter/i, "$1º cuarto").replace(/Halftime/i, "Descanso").replace(/Half-?time/i, "Descanso").replace(/\bFinal\/OT\b/i, "Final (prórroga)").replace(/\bFinal\b/i, "Final").replace(/(\d)OT/i, "$1 prórroga").replace(/Overtime/i, "Prórroga").replace(/Full[ -]?time|\bFT\b/i, "Final").replace(/Scheduled/i, "").replace(/Postponed/i, "Aplazado").replace(/Canceled|Cancelled/i, "Cancelado").replace(/Delayed/i, "Retrasado").replace(/ - /g, " · ");
+}
+function scDec(ml) { ml = parseFloat(ml); if (!ml || isNaN(ml)) return null; return ml > 0 ? 1 + ml / 100 : 1 + 100 / -ml; }
+function scOddsTxt(o) {
+  if (!o) return "";
+  const p = [], h = o.homeTeamOdds, a = o.awayTeamOdds, d = o.drawOdds;
+  const ml = x => x && (x.moneyLine != null ? scDec(x.moneyLine) : null);
+  const m1 = ml(h), m2 = ml(a), mx = ml(d);
+  if (m1 && m2) p.push(`1 ${m1.toFixed(2)}${mx ? " · X " + mx.toFixed(2) : ""} · 2 ${m2.toFixed(2)}`);
+  if (o.details && !p.length) p.push("Hándicap " + o.details);
+  if (o.overUnder) p.push("Total " + o.overUnder);
+  return p.join(" · ");
+}
+function scParse(e, sport, lg, slug) {
+  const c = (e.competitions || [])[0] || {}, cp = c.competitors || [], h = cp.find(x => x.homeAway === "home") || cp[0] || {}, a = cp.find(x => x.homeAway === "away") || cp[1] || {}, s = e.status || {}, t = s.type || {};
+  const nm = x => (x.team && (x.team.displayName || x.team.shortDisplayName || x.team.name)) || "";
+  return { id: String(e.id), sport, slug, lg: lg || "Otras ligas", t: Date.parse(e.date), state: t.state || "pre", det: t.shortDetail || t.detail || "", clock: s.displayClock || "", per: s.period || 0,
+    h: nm(h), a: nm(a), hid: h.team && h.team.id, aid: a.team && a.team.id, hs: h.score, as: a.score, hl: h.team && h.team.logo, al: a.team && a.team.logo, odds: (c.odds || [])[0] || null, name: e.name || "" };
+}
+async function scFetchDay(sport, ymd) {
+  const k = sport + ymd, now = Date.now(), ttl = ymd === scYmd(new Date()) ? 40000 : 600000;
+  if (scMem[k] && now - scMem[k].t < ttl) return scMem[k].v;
+  let out = [];
+  if (sport === "soccer") {
+    const j = await scGet(SC_BASE + `soccer/all/scoreboard?dates=${ymd}&limit=1000`), lm = {};
+    (j.leagues || []).forEach(l => { lm[String(l.id)] = l; });
+    out = (j.events || []).map(e => { const m = /~l:(\d+)/.exec(e.uid || ""), l = m && lm[m[1]]; return scParse(e, "soccer", (l && (l.name || l.abbreviation)) || (e.league && e.league.name) || "Otras ligas", (l && l.slug) || "all"); });
+  } else {
+    const rs = await Promise.all(SC_BK.map(async ([slug, nm]) => { try { const j = await scGet(SC_BASE + `basketball/${slug}/scoreboard?dates=${ymd}&limit=300`); return (j.events || []).map(e => scParse(e, "basketball", nm, slug)); } catch (e) { return []; } }));
+    out = rs.flat();
+  }
+  scMem[k] = { t: now, v: out }; return out;
+}
+function scDaysRender() {
+  const el = document.getElementById("scDays"); if (!el) return; const D = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"], base = new Date(); base.setHours(12, 0, 0, 0);
+  el.innerHTML = Array.from({ length: 9 }, (_, i) => { const d = new Date(base.getTime() + (i - 2) * 864e5), y = scYmd(d); return `<div class="sc-d ${y === SC.day ? "on" : ""}" onclick="scSet('day','${y}')">${i === 2 ? "HOY" : D[d.getDay()]}<b>${d.getDate()}</b></div>`; }).join("");
+}
+async function scLoad(force) {
+  if (SC.busy) return; if (!SC.day) SC.day = scYmd(new Date());
+  scDaysRender(); const msg = document.getElementById("scMsg"); SC.busy = true; SC.err = "";
+  if (force) Object.keys(scMem).forEach(k => delete scMem[k]);
+  if (msg && !SC.ev.length) msg.textContent = "Cargando partidos…";
+  try {
+    const y = SC.day, p = new Date(+y.slice(0, 4), +y.slice(4, 6) - 1, +y.slice(6, 8), 12); const prev = scYmd(new Date(p.getTime() - 864e5));
+    const [a, b] = await Promise.all([scFetchDay(SC.sport, prev).catch(() => []), scFetchDay(SC.sport, y)]);
+    const seen = new Set(); SC.ev = [...a, ...b].filter(e => { if (seen.has(e.id)) return false; seen.add(e.id); return scYmd(new Date(e.t)) === y; });
+  } catch (e) { SC.err = "No pude leer ESPN: " + (e.message || e) + ". Si pasa siempre, añade tu Worker en ⚙️ (ruta /espnx, hay que actualizar worker.js)."; SC.ev = []; }
+  SC.busy = false; scRender();
+}
+function scSet(k, v) {
+  SC[k] = v;
+  if (k === "sport" || k === "day") { SC.ev = []; scLoad(); }
+  document.querySelectorAll("#scSport .sc-tab").forEach(b => b.classList.toggle("on", b.dataset.s === SC.sport));
+  document.querySelectorAll("#scState .sc-tab").forEach(b => b.classList.toggle("on", b.dataset.s === SC.st));
+  document.getElementById("scFavB").classList.toggle("on", SC.fav); document.getElementById("scOddB").classList.toggle("on", SC.odds);
+  document.getElementById("scDayAn").style.display = SC.sport === "basketball" ? "" : "none";
+  document.getElementById("scDayBox").innerHTML = "";
+  if (k !== "sport" && k !== "day") scRender();
+}
+function scStTxt(e) {
+  if (e.state === "pre") return new Date(e.t).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  if (e.state === "post") return /postpon|cancel|delay/i.test(e.det) ? scTr(e.det) : "Fin";
+  return scTr(e.det) || (e.clock ? e.clock : "En vivo");
+}
+function scRender() {
+  const el = document.getElementById("scList"), msg = document.getElementById("scMsg"); if (!el) return; const fav = scFavGet(), q = SC.q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  let L = SC.ev.filter(e => (SC.st === "all" || e.state === SC.st) && (!SC.fav || fav[e.id]) && (!q || (e.h + " " + e.a + " " + e.lg).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)));
+  const live = SC.ev.filter(e => e.state === "in").length;
+  msg.textContent = SC.err || (SC.busy && !SC.ev.length ? "Cargando partidos…" : `${L.length} partidos${live ? " · " + live + " en vivo" : ""}`);
+  const g = {}; L.forEach(e => (g[e.lg] = g[e.lg] || []).push(e));
+  const names = Object.keys(g).sort((a, b) => (g[b].some(x => x.state === "in") - g[a].some(x => x.state === "in")) || a.localeCompare(b));
+  el.innerHTML = names.map(n => `<div class="sc-lg"><span>${scEsc(n)}</span><span>${g[n].length}</span></div>` + g[n].sort((a, b) => a.t - b.t).map(e => {
+    const od = SC.odds ? scOddsTxt(e.odds) : "", sh = e.state !== "pre";
+    return `<div class="sc-row" onclick="scOpen('${e.id}')"><button class="sc-star ${fav[e.id] ? "on" : ""}" onclick="event.stopPropagation(); scFav('${e.id}')">${fav[e.id] ? "★" : "☆"}</button><div class="sc-st1 ${e.state === "in" ? "live" : ""}">${scEsc(scStTxt(e))}</div>
+      <div><div class="sc-tm">${e.hl ? `<img src="${scEsc(e.hl)}" loading="lazy" onerror="this.style.display='none'">` : ""}<span>${scEsc(e.h)}</span></div><div class="sc-tm">${e.al ? `<img src="${scEsc(e.al)}" loading="lazy" onerror="this.style.display='none'">` : ""}<span>${scEsc(e.a)}</span></div></div>
+      <div class="sc-sc"><div>${sh ? scEsc(e.hs) : ""}</div><div>${sh ? scEsc(e.as) : ""}</div></div>${SC.odds ? `<div class="sc-od">${od ? "💰 " + scEsc(od) : "Sin cuotas de ESPN"}</div>` : ""}</div>`;
+  }).join("")).join("") || (SC.err || SC.busy ? "" : `<div class="muted" style="text-align:center; padding:30px;">No hay partidos con estos filtros.</div>`);
+}
+function scFav(id) { const f = scFavGet(); if (f[id]) delete f[id]; else f[id] = 1; try { localStorage.setItem("radar-sc-fav", JSON.stringify(f)); } catch (e) { } scRender(); }
+/* ---------- Ficha del partido ---------- */
+const SC_NM = { possessionPct: "Posesión", totalShots: "Tiros", shotsOnTarget: "Tiros a puerta", wonCorners: "Córners", foulsCommitted: "Faltas", yellowCards: "Amarillas", redCards: "Rojas", saves: "Paradas", offsides: "Fueras de juego", accuratePasses: "Pases buenos", passPct: "% de pases", blockedShots: "Tiros bloqueados", effectiveTackles: "Entradas", interceptions: "Intercepciones", totalPasses: "Pases", shotsOffTarget: "Tiros fuera",
+  fieldGoalPct: "% de tiros", threePointFieldGoalPct: "% de triples", freeThrowPct: "% de libres", totalRebounds: "Rebotes", assists: "Asistencias", steals: "Robos", blocks: "Tapones", turnovers: "Pérdidas", fouls: "Faltas", points: "Puntos", offensiveRebounds: "Rebotes ofensivos", defensiveRebounds: "Rebotes defensivos", pointsInPaint: "Puntos en la pintura", fastBreakPoints: "Puntos al contraataque", turnoverPoints: "Puntos tras pérdida", largestLead: "Máxima ventaja", fieldGoalsMade: "Tiros anotados", threePointFieldGoalsMade: "Triples anotados", freeThrowsMade: "Libres anotados", teamTurnovers: "Pérdidas de equipo" };
+async function scOpen(id) {
+  const e = SC.ev.find(x => x.id === id); if (!e) return; SC.cur = e; SC.tab = e.state === "pre" && e.sport === "basketball" ? "an" : "est";
+  document.getElementById("sc-modal").classList.add("on"); document.getElementById("scMT").textContent = `${e.h} - ${e.a}`;
+  document.getElementById("scMB").innerHTML = `<div class="muted" style="padding:14px;">Cargando…</div>`;
+  try { e.sum = e.sum && Date.now() - e.sumT < 40000 ? e.sum : await scGet(SC_BASE + `${e.sport}/${e.slug}/summary?event=${e.id}`); e.sumT = Date.now(); } catch (x) { e.sum = null; }
+  scModal();
+}
+function scClose() { document.getElementById("sc-modal").classList.remove("on"); SC.cur = null; }
+function scTab(t) { SC.tab = t; scModal(); }
+function scModal() {
+  const e = SC.cur; if (!e) return; const s = e.sum || {}, bk = e.sport === "basketball", hdr = `<div style="text-align:center; margin:4px 0 8px;"><div style="font-size:26px; font-weight:800;">${e.state === "pre" ? "–" : scEsc(e.hs)} <span style="color:#7C8797">:</span> ${e.state === "pre" ? "–" : scEsc(e.as)}</div><div class="${e.state === "in" ? "sc-st1 live" : "muted"}" style="font-size:12px;">${scEsc(e.lg)} · ${scEsc(scStTxt(e))}</div>${scOddsTxt(e.odds) ? `<div class="muted" style="font-size:11px;">💰 ${scEsc(scOddsTxt(e.odds))}</div>` : ""}</div>`;
+  const tabs = `<div class="sc-tab2">${[["est", "Estadísticas"], bk ? ["jug", "Jugadores"] : ["ev", "Eventos"], bk ? ["an", "Tendencias"] : null].filter(Boolean).map(([k, n]) => `<button class="sc-tab ${SC.tab === k ? "on" : ""}" onclick="scTab('${k}')">${n}</button>`).join("")}</div>`;
+  let body = "";
+  if (SC.tab === "est") body = scStats(s, e); else if (SC.tab === "jug") body = scBox(s, e); else if (SC.tab === "ev") body = scEvents(s, e); else body = `<div id="scAnBox"></div>`;
+  document.getElementById("scMB").innerHTML = hdr + tabs + body; if (SC.tab === "an") scAnalyzeGame(e);
+}
+function scStats(s, e) {
+  const T = ((s.boxscore || {}).teams || []); if (T.length < 2) return `<div class="muted" style="padding:14px;">ESPN todavía no tiene estadísticas de este partido.</div>`;
+  const ord = T.slice(); if (e.hid && String(ord[0].team && ord[0].team.id) !== String(e.hid)) ord.reverse();
+  const A = ord[0].statistics || [], B = ord[1].statistics || [], mb = {}; B.forEach(x => mb[x.name] = x);
+  const num = v => { const m = /-?\d+(\.\d+)?/.exec(String(v == null ? "" : v)); return m ? +m[0] : null; };
+  const rows = A.filter(x => mb[x.name] && SC_NM[x.name]).map(x => { const y = mb[x.name], a = num(x.displayValue), b = num(y.displayValue), t = (a || 0) + (b || 0), w = t > 0 ? Math.round((a || 0) / t * 100) : 50;
+    return `<div class="sc-bar"><div class="nm">${SC_NM[x.name]}</div><b>${scEsc(x.displayValue)}</b><div class="tr"><i style="width:${w}%"></i><u></u></div><b style="text-align:right">${scEsc(y.displayValue)}</b></div>`; });
+  return `<div class="muted" style="display:flex; justify-content:space-between; font-size:12px;"><span>🟢 ${scEsc(e.h)}</span><span>${scEsc(e.a)} 🔵</span></div>` + (rows.join("") || `<div class="muted" style="padding:14px;">Sin estadísticas disponibles todavía.</div>`);
+}
+function scBox(s, e) {
+  const P = ((s.boxscore || {}).players || []); if (!P.length) return `<div class="muted" style="padding:14px;">El box score aparece cuando empieza el partido.</div>`;
+  const cols = ["MIN", "PTS", "REB", "AST", "STL", "BLK", "TO", "FG", "3PT"];
+  return P.map(tm => { const st = (tm.statistics || [])[0]; if (!st) return ""; const lb = st.labels || [], ix = cols.map(c => lb.indexOf(c));
+    const rows = (st.athletes || []).filter(a => !a.didNotPlay && (a.stats || []).length).map(a => `<tr><td>${scEsc((a.athlete && (a.athlete.shortName || a.athlete.displayName)) || "")}</td>${ix.map(i => `<td>${i < 0 ? "" : scEsc(a.stats[i])}</td>`).join("")}</tr>`).join("");
+    return `<div style="font-weight:700; margin:8px 0 4px;">${scEsc(tm.team && tm.team.displayName)}</div><div style="overflow-x:auto;"><table class="sc-tb"><thead><tr><th>Jugador</th>${cols.map(c => `<th>${c === "TO" ? "PER" : c === "REB" ? "REB" : c}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`; }).join("");
+}
+function scEvents(s, e) {
+  const K = (s.keyEvents || []).filter(x => x.type && !/kickoff|halftime|end/i.test(x.type.text || "")); if (!K.length) return `<div class="muted" style="padding:14px;">Sin eventos todavía.</div>`;
+  const ic = t => /goal/i.test(t) ? "⚽" : /yellow/i.test(t) ? "🟨" : /red/i.test(t) ? "🟥" : /substit/i.test(t) ? "🔁" : "•";
+  return K.map(x => `<div style="display:flex; gap:10px; padding:6px 0; border-bottom:1px solid #1A212B; font-size:13px;"><span style="width:38px; color:#9AA5B1;">${scEsc((x.clock && x.clock.displayValue) || "")}</span><span>${ic(x.type.text)}</span><span style="flex:1;">${scEsc(x.shortText || x.text || x.type.text)}</span></div>`).join("");
+}
+/* ---------- Tendencias de jugadores (baloncesto) ---------- */
+const SC_STATS = [["PTS", "Puntos"], ["REB", "Rebotes"], ["AST", "Asistencias"], ["3PM", "Triples"], ["STL", "Robos"], ["BLK", "Tapones"], ["PRA", "Pts+Reb+Ast"]];
+async function scLog(league, pid) {
+  const key = "radar-sc-gl:" + league + ":" + pid; try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && Date.now() - c.t < 6 * 36e5) return c.v; } catch (e) { }
+  const j = await scGet(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/${league}/athletes/${pid}/gamelog`), lb = j.labels || [], ix = k => lb.indexOf(k), ev = j.events || {}, seen = {}, rows = [];
+  const iv = { MIN: ix("MIN"), PTS: ix("PTS"), REB: ix("REB"), AST: ix("AST"), STL: ix("STL"), BLK: ix("BLK"), TP: lb.findIndex(l => /^3PT$|^3PM$/.test(l)) };
+  (j.seasonTypes || []).forEach(st => (st.categories || []).forEach(ct => (ct.events || []).forEach(x => { if (seen[x.eventId]) return; seen[x.eventId] = 1; const s = x.stats || [], n = (i, d) => { const v = i < 0 ? NaN : parseFloat(String(s[i]).split("-")[0]); return isNaN(v) ? d : v; };
+    const m = n(iv.MIN, 0); if (!(m > 0)) return; const pts = n(iv.PTS, 0), reb = n(iv.REB, 0), ast = n(iv.AST, 0);
+    rows.push({ d: (ev[x.eventId] && ev[x.eventId].gameDate) || "", min: m, PTS: pts, REB: reb, AST: ast, STL: n(iv.STL, 0), BLK: n(iv.BLK, 0), "3PM": n(iv.TP, 0), PRA: pts + reb + ast }); })));
+  rows.sort((a, b) => String(b.d).localeCompare(String(a.d))); const v = rows.slice(0, 20); try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), v })); } catch (e) { } return v;
+}
+async function scTeamPlayers(e, side) {
+  const tid = side === "h" ? e.hid : e.aid, slug = e.slug, j = await scGet(SC_BASE + `basketball/${slug}/teams/${tid}/roster`);
+  const arr = (j.athletes || []).flatMap(x => x.items ? x.items : [x]);
+  return arr.filter(p => p && p.id && !(p.injuries || []).some(i => /out/i.test(i.status || (i.type && i.type.description) || ""))).map(p => ({ id: p.id, name: p.displayName || p.fullName || p.shortName, team: side === "h" ? e.h : e.a, opp: side === "h" ? e.a : e.h, ha: side }));
+}
+async function scGamePlayers(e) {
+  if (e.pl) return e.pl; const both = await Promise.all([scTeamPlayers(e, "h").catch(() => []), scTeamPlayers(e, "a").catch(() => [])]), L = both.flat();
+  await scPool(L, 6, async p => { p.logs = await scLog(e.slug, p.id); }); e.pl = L.filter(p => p.logs && p.logs.length); return e.pl;
+}
+function scTrends(p, N, th, minMin, stat) {
+  const g = p.logs.slice(0, N); if (g.length < Math.min(N, 5)) return []; const am = g.reduce((s, x) => s + x.min, 0) / g.length; if (am < minMin) return []; const out = [];
+  SC_STATS.forEach(([k, nm]) => { if (stat && stat !== k) return; const v = g.map(x => x[k]), avg = v.reduce((a, b) => a + b, 0) / v.length, mx = Math.max(...v), n = v.length;
+    let bo = null, bu = null; // por mercado se queda con la tendencia más sólida (más acierto; si empatan, la línea más cercana a la media)
+    for (let L = 0.5; L <= mx + 0.5; L += 1) { const ho = v.filter(x => x > L).length / n, hu = v.filter(x => x < L).length / n; if (ho >= th) bo = { L, h: Math.round(ho * n) }; if (hu >= th && !bu) bu = { L, h: Math.round(hu * n) }; }
+    if (bo && bu) { if (bo.h > bu.h || (bo.h === bu.h && Math.abs(bo.L - avg) <= Math.abs(bu.L - avg))) bu = null; else bo = null; }
+    if (bo && bo.L >= 0.5 && avg >= 0.5) out.push({ p, k, nm, over: true, L: bo.L, h: bo.h, n, avg, dots: g.slice().reverse().map(x => x[k] > bo.L) });
+    if (bu && avg >= 0.3) out.push({ p, k, nm, over: false, L: bu.L, h: bu.h, n, avg, dots: g.slice().reverse().map(x => x[k] < bu.L) }); });
+  return out;
+}
+function scPropHtml(t) {
+  const hs = t.over ? "superó" : "se quedó por debajo de", ln = t.over ? "los" : "";
+  return `<div class="sc-pp"><div class="h"><div><div class="n">${scEsc(t.p.name)}</div><div class="s">${scEsc(t.p.team)} vs ${scEsc(t.p.opp)}</div></div><span class="tg ${t.over ? "o" : "u"}">${t.over ? "Más" : "Menos"} ${t.L} ${t.k}</span></div>
+  <div class="t">${scEsc(t.p.name.split(" ").slice(-1)[0])} ${t.over ? "superó los" : "se quedó por debajo de los"} ${t.L} ${scEsc(t.nm.toLowerCase())} en ${t.h} de sus últimos ${t.n} partidos (media ${t.avg.toFixed(1)}).</div>
+  <div class="sc-dots">${t.dots.map(d => `<i class="${d ? "h" : ""}"></i>`).join("")}<em>${t.h}/${t.n}</em></div></div>`;
+}
+function scAnFilters(fn) {
+  const a = SC.an; return `<div class="sc-flt">Últimos <select onchange="SC.an.n=+this.value; ${fn}()">${[5, 10, 15].map(x => `<option ${a.n === x ? "selected" : ""}>${x}</option>`).join("")}</select> partidos · acierto mínimo <select onchange="SC.an.th=+this.value; ${fn}()">${[[0.7, "70%"], [0.8, "80%"], [0.9, "90%"], [1, "100%"]].map(([v, t]) => `<option value="${v}" ${a.th === v ? "selected" : ""}>${t}</option>`).join("")}</select> · mercado <select onchange="SC.an.stat=this.value; ${fn}()"><option value="">Todos</option>${SC_STATS.map(([k, n]) => `<option value="${k}" ${a.stat === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>`;
+}
+const SC_NOTE = `<div class="muted" style="font-size:11px; margin:6px 0 10px;">Las líneas son de referencia calculadas con el historial reciente (ESPN), no son cuotas de una casa. Comprueba la línea real antes de apostar. Se excluyen jugadores lesionados (si ESPN lo indica) y los que juegan pocos minutos.</div>`;
+async function scAnalyzeGame(e) {
+  const box = document.getElementById("scAnBox"); if (!box) return; if (e.sport !== "basketball") return;
+  box.innerHTML = `<div class="muted" style="padding:14px;">Leyendo plantillas e historial de jugadores (puede tardar unos segundos)…</div>`;
+  let pl; try { pl = await scGamePlayers(e); } catch (x) { box.innerHTML = `<div class="muted" style="padding:14px;">No pude leer los jugadores: ${scEsc(x.message || x)}</div>`; return; }
+  const draw = () => { if (SC.cur !== e || SC.tab !== "an") return; const all = pl.flatMap(p => scTrends(p, SC.an.n, SC.an.th, SC.an.min, SC.an.stat)).sort((a, b) => (b.h / b.n - a.h / a.n) || (b.avg - a.avg)).slice(0, 40);
+    box.innerHTML = scAnFilters("scAnRedraw") + SC_NOTE + (all.map(scPropHtml).join("") || `<div class="muted" style="padding:14px;">Ninguna tendencia llega a ese acierto. Prueba con menos exigencia.</div>`); };
+  window.scAnRedraw = draw; draw();
+}
+async function scAnalyzeDay() {
+  const box = document.getElementById("scDayBox"), L = SC.ev.filter(e => e.sport === "basketball" && e.state !== "post"); if (!L.length) { box.innerHTML = `<div class="muted" style="padding:14px;">No hay partidos de baloncesto pendientes este día.</div>`; return; }
+  const all = []; for (let i = 0; i < L.length; i++) { box.innerHTML = `<div class="muted" style="padding:14px;">Analizando partido ${i + 1} de ${L.length}…</div>`; try { all.push(...await scGamePlayers(L[i])); } catch (e) { } }
+  const draw = () => { const r = all.flatMap(p => scTrends(p, SC.an.n, SC.an.th, SC.an.min, SC.an.stat)).sort((a, b) => (b.h / b.n - a.h / a.n) || (b.avg - a.avg)).slice(0, 60);
+    box.innerHTML = `<div class="sc-lg"><span>Tendencias de jugadores del día</span><span>${r.length}</span></div>` + scAnFilters("scDayRedraw") + SC_NOTE + (r.map(scPropHtml).join("") || `<div class="muted" style="padding:14px;">Ninguna tendencia llega a ese acierto.</div>`); };
+  window.scDayRedraw = draw; draw();
+}
+function scShow() { scSet("sport", SC.sport); clearInterval(SC.timer); SC.timer = setInterval(() => { const v = document.getElementById("view-scores"); if (v && v.classList.contains("active") && !document.hidden && SC.day === scYmd(new Date()) && !SC.cur) { Object.keys(scMem).forEach(k => delete scMem[k]); scLoad(); } }, 60000); }
+VIEW_TITLES.scores = "Marcadores";
+(function () { const sv = switchView; switchView = function (v) { sv.apply(this, arguments); if (v === "scores") { try { scShow(); } catch (e) { console.warn(e); } } }; })();
 </script>
 </body>
 </html>
