@@ -6185,6 +6185,7 @@ async function syncActivate() {
   try {
     const j = await alSync(); const st = await (await fetch(px + "/alarms/status?token=" + encodeURIComponent(syncTok()))).json(); const n = getAlarms().filter(a => a.active && a.type === "live"), ok = n.filter(syncSupported).length;
     if (!st.kv) { say('<span style="color:#E5484D;">El Worker no tiene el almacén <b>ALARMS</b> (KV). Hay que crearlo y enlazarlo (mira los pasos que te dio Claude).</span>'); return; }
+    if (st.kvWrite === false) { say(`<span style="color:#E5484D;">El Worker no puede <b>guardar</b> en su almacén (${st.kvError || "error"}). En el plan gratis de Cloudflare hay un tope de 1.000 escrituras al día; si se agota, las alarmas dejan de funcionar hasta el día siguiente.</span>`); return; }
     if (!st.moviodds) { say(`<span style="color:#E5484D;">El Worker no consigue leer los partidos en vivo de Bet365 (${st.error || "sin respuesta"}). Las alarmas con la app cerrada no funcionarán; sigue usando la app abierta.</span>`); try { localStorage.setItem("radar-sync-on", "0"); } catch (e) { } return; }
     try { localStorage.setItem("radar-sync-on", "1"); } catch (e) { }
     say(`<span style="color:#3ECF8E;">✓ Activado.</span> El Worker ve ${st.live} partidos en vivo ahora. Alarmas en vivo activas: ${n.length} (${ok} se vigilan con la app cerrada${n.length > ok ? `; ${n.length - ok} de «últimos N minutos» solo funcionan con la app abierta` : ""}). Las alarmas de pregame también se vigilan con la app cerrada, con las últimas cuotas que la app guardó.`);
