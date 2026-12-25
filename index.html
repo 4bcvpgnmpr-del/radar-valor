@@ -7506,6 +7506,21 @@ function scParse(e, sport, lg, slug) {
   return { id: String(e.id), sport, slug, lg: lg || "Otras ligas", t: Date.parse(e.date), state: t.state || "pre", det: t.shortDetail || t.detail || "", clock: s.displayClock || "", per: s.period || 0,
     h: nm(h), a: nm(a), hid: h.team && h.team.id, aid: a.team && a.team.id, hs: h.score, as: a.score, hl: h.team && h.team.logo, al: a.team && a.team.logo, odds: (c.odds || [])[0] || null, name: e.name || "" };
 }
+/* ESPN no dice la liga en el listado "all": la sacamos del id de liga (uid ...~l:740~...) y de un mapa id -> liga que se construye una sola vez
+   preguntando a las ligas que ya usa la app (se guarda en el móvil). */
+let scLgBusy = null;
+async function scLgMap(ids) {
+  let M = {}; try { M = JSON.parse(localStorage.getItem("radar-sc-lg") || "{}"); } catch (e) { }
+  const miss = ids.filter(i => !M[i]); if (!miss.length) return M; if (scLgBusy) { await scLgBusy; return scLgMap(ids); }
+  scLgBusy = (async () => {
+    try { prInit(); } catch (e) { }
+    const opts = [...document.querySelectorAll("#plLeague option")].map(o => [o.value, o.textContent]), known = new Set(Object.values(M).map(x => x.slug)), todo = opts.filter(([sl]) => !known.has(sl)), ymd = scYmd(new Date()); let n = 0;
+    await scPool(todo, 8, async ([sl, nm]) => { try { const j = await scGet(SC_BASE + `soccer/${sl}/scoreboard?dates=${ymd}&limit=1`), l = (j.leagues || [])[0]; if (l && l.id) M[String(l.id)] = { slug: sl, name: nm }; } catch (e) { } n++; const m = document.getElementById("scMsg"); if (m && n % 10 === 0) m.textContent = `Reconociendo ligas (solo la primera vez)… ${n}/${todo.length}`; });
+    try { localStorage.setItem("radar-sc-lg", JSON.stringify(M)); } catch (e) { }
+  })();
+  try { await scLgBusy; } finally { scLgBusy = null; }
+  try { return JSON.parse(localStorage.getItem("radar-sc-lg") || "{}"); } catch (e) { return M; }
+}
 async function scFetchDay(sport, ymd) {
   const k = sport + ymd, now = Date.now(), ttl = ymd === scYmd(new Date()) ? 40000 : 600000;
   if (scMem[k] && now - scMem[k].t < ttl) return scMem[k].v;
@@ -7513,7 +7528,9 @@ async function scFetchDay(sport, ymd) {
   if (sport === "soccer") {
     const j = await scGet(SC_BASE + `soccer/all/scoreboard?dates=${ymd}&limit=1000`), lm = {};
     (j.leagues || []).forEach(l => { lm[String(l.id)] = l; });
-    out = (j.events || []).map(e => { const m = /~l:(\d+)/.exec(e.uid || ""), l = m && lm[m[1]]; return scParse(e, "soccer", (l && (l.name || l.abbreviation)) || (e.league && e.league.name) || "Otras ligas", (l && l.slug) || "all"); });
+    const lid = e => { const m = /~l:(\d+)/.exec(e.uid || ""); return m ? m[1] : ""; }, unk = [...new Set((j.events || []).map(lid).filter(i => i && !lm[i]))];
+    let G = {}; if (unk.length) { try { G = await scLgMap(unk); } catch (e) { } }
+    out = (j.events || []).map(e => { const i = lid(e), l = (i && lm[i]) || null, g = (i && G[i]) || null; return scParse(e, "soccer", (g && g.name) || (l && (l.name || l.abbreviation)) || (e.league && e.league.name) || "Otras ligas", (g && g.slug) || (l && l.slug) || "all"); });
   } else {
     const rs = await Promise.all(SC_BK.map(async ([slug, nm]) => { try { const j = await scGet(SC_BASE + `basketball/${slug}/scoreboard?dates=${ymd}&limit=300`); return (j.events || []).map(e => scParse(e, "basketball", nm, slug)); } catch (e) { return []; } }));
     out = rs.flat();
