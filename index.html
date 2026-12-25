@@ -7542,7 +7542,7 @@ function scSet(k, v) {
   document.querySelectorAll("#scSport .sc-tab").forEach(b => b.classList.toggle("on", b.dataset.s === SC.sport));
   document.querySelectorAll("#scState .sc-tab").forEach(b => b.classList.toggle("on", b.dataset.s === SC.st));
   document.getElementById("scFavB").classList.toggle("on", SC.fav); document.getElementById("scOddB").classList.toggle("on", SC.odds);
-  document.getElementById("scDayAn").style.display = SC.sport === "basketball" ? "" : "none";
+  document.getElementById("scDayAn").style.display = "";
   document.getElementById("scDayBox").innerHTML = "";
   if (k !== "sport" && k !== "day") scRender();
 }
@@ -7580,7 +7580,7 @@ function scClose() { document.getElementById("sc-modal").classList.remove("on");
 function scTab(t) { SC.tab = t; scModal(); }
 function scModal() {
   const e = SC.cur; if (!e) return; const s = e.sum || {}, bk = e.sport === "basketball", hdr = `<div style="text-align:center; margin:4px 0 8px;"><div style="font-size:26px; font-weight:800;">${e.state === "pre" ? "–" : scEsc(e.hs)} <span style="color:#7C8797">:</span> ${e.state === "pre" ? "–" : scEsc(e.as)}</div><div class="${e.state === "in" ? "sc-st1 live" : "muted"}" style="font-size:12px;">${scEsc(e.lg)} · ${scEsc(scStTxt(e))}</div>${scOddsTxt(e.odds) ? `<div class="muted" style="font-size:11px;">💰 ${scEsc(scOddsTxt(e.odds))}</div>` : ""}</div>`;
-  const tabs = `<div class="sc-tab2">${[["est", "Estadísticas"], bk ? ["jug", "Jugadores"] : ["ev", "Eventos"], bk ? ["an", "Tendencias"] : null].filter(Boolean).map(([k, n]) => `<button class="sc-tab ${SC.tab === k ? "on" : ""}" onclick="scTab('${k}')">${n}</button>`).join("")}</div>`;
+  const tabs = `<div class="sc-tab2">${[["est", "Estadísticas"], bk ? ["jug", "Jugadores"] : ["ev", "Eventos"], ["an", "Tendencias"]].filter(Boolean).map(([k, n]) => `<button class="sc-tab ${SC.tab === k ? "on" : ""}" onclick="scTab('${k}')">${n}</button>`).join("")}</div>`;
   let body = "";
   if (SC.tab === "est") body = scStats(s, e); else if (SC.tab === "jug") body = scBox(s, e); else if (SC.tab === "ev") body = scEvents(s, e); else body = `<div id="scAnBox"></div>`;
   document.getElementById("scMB").innerHTML = hdr + tabs + body; if (SC.tab === "an") scAnalyzeGame(e);
@@ -7637,9 +7637,8 @@ function scTrends(p, N, th, minMin, stat) {
   return out;
 }
 function scPropHtml(t) {
-  const hs = t.over ? "superó" : "se quedó por debajo de", ln = t.over ? "los" : "";
-  return `<div class="sc-pp"><div class="h"><div><div class="n">${scEsc(t.p.name)}</div><div class="s">${scEsc(t.p.team)} vs ${scEsc(t.p.opp)}</div></div><span class="tg ${t.over ? "o" : "u"}">${t.over ? "Más" : "Menos"} ${t.L} ${t.k}</span></div>
-  <div class="t">${scEsc(t.p.name.split(" ").slice(-1)[0])} ${t.over ? "superó los" : "se quedó por debajo de los"} ${t.L} ${scEsc(t.nm.toLowerCase())} en ${t.h} de sus últimos ${t.n} partidos (media ${t.avg.toFixed(1)}).</div>
+  return `<div class="sc-pp"><div class="h"><div><div class="n">${scEsc(t.p.name)}</div><div class="s">${scEsc(t.p.team)} vs ${scEsc(t.p.opp)}</div></div><span class="tg ${t.over ? "o" : "u"}">${scEsc(t.tag || ((t.over ? "Más " : "Menos ") + t.L + " " + t.k))}</span></div>
+  <div class="t">${t.txt ? scEsc(t.txt) : `${scEsc(t.p.name.split(" ").slice(-1)[0])} ${t.over ? "superó los" : "se quedó por debajo de los"} ${t.L} ${scEsc(t.nm.toLowerCase())} en ${t.h} de sus últimos ${t.n} partidos (media ${t.avg.toFixed(1)}).`}</div>
   <div class="sc-dots">${t.dots.map(d => `<i class="${d ? "h" : ""}"></i>`).join("")}<em>${t.h}/${t.n}</em></div></div>`;
 }
 function scAnFilters(fn) {
@@ -7647,7 +7646,7 @@ function scAnFilters(fn) {
 }
 const SC_NOTE = `<div class="muted" style="font-size:11px; margin:6px 0 10px;">Las líneas son de referencia calculadas con el historial reciente (ESPN), no son cuotas de una casa. Comprueba la línea real antes de apostar. Se excluyen jugadores lesionados (si ESPN lo indica) y los que juegan pocos minutos.</div>`;
 async function scAnalyzeGame(e) {
-  const box = document.getElementById("scAnBox"); if (!box) return; if (e.sport !== "basketball") return;
+  const box = document.getElementById("scAnBox"); if (!box) return; if (e.sport !== "basketball") return scAnalyzeSoc(e, box);
   box.innerHTML = `<div class="muted" style="padding:14px;">Leyendo plantillas e historial de jugadores (puede tardar unos segundos)…</div>`;
   let pl; try { pl = await scGamePlayers(e); } catch (x) { box.innerHTML = `<div class="muted" style="padding:14px;">No pude leer los jugadores: ${scEsc(x.message || x)}</div>`; return; }
   const draw = () => { if (SC.cur !== e || SC.tab !== "an") return; const all = pl.flatMap(p => scTrends(p, SC.an.n, SC.an.th, SC.an.min, SC.an.stat)).sort((a, b) => (b.h / b.n - a.h / a.n) || (b.avg - a.avg)).slice(0, 40);
@@ -7655,10 +7654,63 @@ async function scAnalyzeGame(e) {
   window.scAnRedraw = draw; draw();
 }
 async function scAnalyzeDay() {
+  if (SC.sport === "soccer") return scAnalyzeDaySoc();
   const box = document.getElementById("scDayBox"), L = SC.ev.filter(e => e.sport === "basketball" && e.state !== "post"); if (!L.length) { box.innerHTML = `<div class="muted" style="padding:14px;">No hay partidos de baloncesto pendientes este día.</div>`; return; }
   const all = []; for (let i = 0; i < L.length; i++) { box.innerHTML = `<div class="muted" style="padding:14px;">Analizando partido ${i + 1} de ${L.length}…</div>`; try { all.push(...await scGamePlayers(L[i])); } catch (e) { } }
   const draw = () => { const r = all.flatMap(p => scTrends(p, SC.an.n, SC.an.th, SC.an.min, SC.an.stat)).sort((a, b) => (b.h / b.n - a.h / a.n) || (b.avg - a.avg)).slice(0, 60);
     box.innerHTML = `<div class="sc-lg"><span>Tendencias de jugadores del día</span><span>${r.length}</span></div>` + scAnFilters("scDayRedraw") + SC_NOTE + (r.map(scPropHtml).join("") || `<div class="muted" style="padding:14px;">Ninguna tendencia llega a ese acierto.</div>`); };
+  window.scDayRedraw = draw; draw();
+}
+
+/* ---------- Tendencias de fútbol (equipos y jugadores) con el historial de ESPN que ya usa la app ---------- */
+async function scSocData(e) {
+  if (e.soc) return e.soc; if (!e.slug || e.slug === "all") throw new Error("ESPN no indica la liga de este partido, así que no puedo leer su historial");
+  prCacheLoad(); const sched = {};
+  await prPool([e.hid, e.aid], 2, async tid => { try { const sc = await espnGet(`${e.slug}/teams/${tid}/schedule`); sched[String(tid)] = (sc.events || []).filter(vsDone).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 15).map(x => String(x.id)); } catch (x) { sched[String(tid)] = []; } });
+  const need = [...new Set(Object.values(sched).flat())].filter(id => !prCache.has(e.slug + "|" + id));
+  await prPool(need, 6, async id => { try { prCache.set(e.slug + "|" + id, prCompact(await espnGet(`${e.slug}/summary?event=${id}`))); } catch (x) { } });
+  if (need.length) prCacheSave(); return (e.soc = { sched });
+}
+function scBestOver(v, lines, th) { let b = null; lines.forEach(L => { const h = v.filter(x => x > L).length; if (h / v.length >= th) b = { L, h }; }); return b; }
+function scSocTrends(e) {
+  const A = SC.an, N = A.n, th = A.th, out = [], S = e.soc.sched, W = A.soc || (A.soc = { type: "", st: false });
+  [[e.hid, e.h, e.a], [e.aid, e.a, e.h]].forEach(([tid0, tn, on]) => { const tid = String(tid0), ms = (S[tid] || []).slice(0, N).map(id => prCache.get(e.slug + "|" + id)).filter(m => m && m.v === 2 && m.c && m.c.length === 2);
+    if (ms.length < Math.min(N, 5)) return; const n = ms.length, avg = v => v.reduce((a, b) => a + b, 0) / v.length, dots = (v, f) => v.slice().reverse().map(f), P = { name: tn, team: tn, opp: on };
+    if (W.type !== "P") {
+      const tsv = (m, k) => (m.ts[m.c[0].id] ? m.ts[m.c[0].id][k] || 0 : 0) + (m.ts[m.c[1].id] ? m.ts[m.c[1].id][k] || 0 : 0);
+      [["Goles", ms.map(m => m.c[0].s + m.c[1].s), [0.5, 1.5, 2.5, 3.5, 4.5]], ["Córners", ms.map(m => tsv(m, "wonCorners")), [6.5, 7.5, 8.5, 9.5, 10.5, 11.5]], ["Tarjetas amarillas", ms.map(m => tsv(m, "yellowCards")), [1.5, 2.5, 3.5, 4.5, 5.5]]].forEach(([lab, v, lines]) => {
+        if (lab !== "Goles" && !ms.every(m => m.ts && Object.keys(m.ts).length)) return; const b = scBestOver(v, lines, th);
+        if (b) out.push({ p: P, over: true, h: b.h, n, avg: avg(v), dots: dots(v, x => x > b.L), tag: `Partido más de ${b.L} ${lab.toLowerCase()}`, txt: `En ${b.h} de los últimos ${n} partidos de ${tn} hubo más de ${b.L} ${lab.toLowerCase()} en total (media ${avg(v).toFixed(1)}).`, sc: b.h / n }); });
+      const bt = ms.map(m => m.c[0].s > 0 && m.c[1].s > 0), bh = bt.filter(Boolean).length, bn = n - bh;
+      if (bh / n >= th) out.push({ p: P, over: true, h: bh, n, avg: bh / n, dots: dots(bt, x => x), tag: "Ambos marcan: Sí", txt: `En ${bh} de los últimos ${n} partidos de ${tn} marcaron los dos equipos.`, sc: bh / n });
+      if (bn / n >= th) out.push({ p: P, over: true, h: bn, n, avg: bn / n, dots: dots(bt, x => !x), tag: "Ambos marcan: No", txt: `En ${bn} de los últimos ${n} partidos de ${tn} no marcaron los dos equipos.`, sc: bn / n });
+    }
+    if (W.type !== "T") {
+      const by = new Map(), last = ms[0]; ms.forEach(m => m.pl.filter(x => x.t === tid).forEach(x => { if (!by.has(x.i)) by.set(x.i, { n: x.n, p: x.p, rows: [] }); by.get(x.i).rows.push({ k: x.k, s: x.s }); }));
+      by.forEach((o, pid) => { const lp = last.pl.find(x => x.i === pid && x.t === tid); if (!lp || (W.st && !lp.s) || o.rows.length < Math.min(N, 6)) return; const gk = /^G/i.test(o.p || "");
+        Object.keys(PL_MK).forEach(k => { const [lab, stat, lines] = PL_MK[k]; if (stat === "saves" ? !gk : gk) return; const v = o.rows.map(r => r.k[stat] || 0), b = scBestOver(v, lines, th); if (!b) return;
+          out.push({ p: { name: o.n + (gk ? " 🧤" : ""), team: tn, opp: on }, over: true, h: b.h, n: v.length, avg: avg(v), dots: dots(v, x => x > b.L), tag: `Más ${b.L} ${lab.toLowerCase()}`, txt: `${o.n} superó los ${b.L} ${lab.toLowerCase()} en ${b.h} de sus últimos ${v.length} partidos (media ${avg(v).toFixed(1)})${lp.s ? "" : ". Ojo: no fue titular en el último"}.`, sc: b.h / v.length }); }); }); } });
+  return out;
+}
+function scSocFilters(fn) {
+  const a = SC.an, W = a.soc || (a.soc = { type: "", st: false });
+  return `<div class="sc-flt">Últimos <select onchange="SC.an.n=+this.value; ${fn}()">${[5, 10, 15].map(x => `<option ${a.n === x ? "selected" : ""}>${x}</option>`).join("")}</select> partidos · acierto mínimo <select onchange="SC.an.th=+this.value; ${fn}()">${[[0.7, "70%"], [0.8, "80%"], [0.9, "90%"], [1, "100%"]].map(([v, t]) => `<option value="${v}" ${a.th === v ? "selected" : ""}>${t}</option>`).join("")}</select> · <select onchange="SC.an.soc.type=this.value; ${fn}()"><option value="">Equipos y jugadores</option><option value="T" ${W.type === "T" ? "selected" : ""}>Solo equipos</option><option value="P" ${W.type === "P" ? "selected" : ""}>Solo jugadores</option></select> <label><input type="checkbox" ${W.st ? "checked" : ""} onchange="SC.an.soc.st=this.checked; ${fn}()"> solo titulares del último partido</label></div>`;
+}
+const SC_NOTE_S = `<div class="muted" style="font-size:11px; margin:6px 0 10px;">Calculado con los últimos partidos de cada equipo en ESPN. No son cuotas: comprueba la línea real en tu casa de apuestas. La primera vez tarda porque descarga partidos; después se guardan en el móvil.</div>`;
+async function scAnalyzeSoc(e, box) {
+  box.innerHTML = `<div class="muted" style="padding:14px;">Descargando los últimos partidos de los dos equipos (la primera vez tarda unos segundos)…</div>`;
+  try { await scSocData(e); } catch (x) { box.innerHTML = `<div class="muted" style="padding:14px;">${scEsc(x.message || x)}</div>`; return; }
+  const draw = () => { if (SC.cur !== e || SC.tab !== "an") return; const r = scSocTrends(e).sort((a, b) => (b.sc - a.sc) || (b.n - a.n)).slice(0, 50);
+    box.innerHTML = scSocFilters("scAnRedraw") + SC_NOTE_S + (r.map(scPropHtml).join("") || `<div class="muted" style="padding:14px;">Ninguna tendencia llega a ese acierto. Prueba con menos exigencia.</div>`); };
+  window.scAnRedraw = draw; draw();
+}
+function scFiltered() { const fav = scFavGet(), q = SC.q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return SC.ev.filter(e => (SC.st === "all" || e.state === SC.st) && (!SC.fav || fav[e.id]) && (!q || (e.h + " " + e.a + " " + e.lg).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q))); }
+async function scAnalyzeDaySoc() {
+  const box = document.getElementById("scDayBox"), all = scFiltered().filter(e => e.state !== "post" && e.slug && e.slug !== "all"), L = all.slice(0, 8);
+  if (!L.length) { box.innerHTML = `<div class="muted" style="padding:14px;">No hay partidos pendientes con esos filtros. Prueba a quitar filtros o a elegir otro día.</div>`; return; }
+  const done = []; for (let i = 0; i < L.length; i++) { box.innerHTML = `<div class="muted" style="padding:14px;">Analizando partido ${i + 1} de ${L.length}…</div>`; try { await scSocData(L[i]); done.push(L[i]); } catch (x) { } }
+  const draw = () => { const r = done.flatMap(e => scSocTrends(e)).sort((a, b) => (b.sc - a.sc) || (b.n - a.n)).slice(0, 80);
+    box.innerHTML = `<div class="sc-lg"><span>Tendencias del día (${done.length} partidos)</span><span>${r.length}</span></div>` + (all.length > L.length ? `<div class="muted" style="font-size:11px;">Analizo los ${L.length} primeros de ${all.length} para no saturar. Filtra por liga o favoritos para elegir cuáles.</div>` : "") + scSocFilters("scDayRedraw") + SC_NOTE_S + (r.map(scPropHtml).join("") || `<div class="muted" style="padding:14px;">Ninguna tendencia llega a ese acierto.</div>`); };
   window.scDayRedraw = draw; draw();
 }
 function scShow() { scSet("sport", SC.sport); clearInterval(SC.timer); SC.timer = setInterval(() => { const v = document.getElementById("view-scores"); if (v && v.classList.contains("active") && !document.hidden && SC.day === scYmd(new Date()) && !SC.cur) { Object.keys(scMem).forEach(k => delete scMem[k]); scLoad(); } }, 60000); }
