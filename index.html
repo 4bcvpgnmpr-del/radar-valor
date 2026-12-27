@@ -649,6 +649,22 @@
   .tm-big b{font-size:22px;display:block}.tm-big small{color:var(--v-mut);font-size:11px}
   .tm-st{max-height:340px;overflow:auto}
   .tm-st tr.me td{background:#0F2A1F;color:var(--v-g);font-weight:700}
+  .sc-tab2{overflow-x:auto;flex-wrap:nowrap !important}.sc-tab2 .sc-tab{white-space:nowrap;flex:none}
+  .tl-r{display:grid;grid-template-columns:1fr 46px 1fr;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #1A212B;font-size:12.5px}
+  .tl-r .m{text-align:center;color:#9AA5B1;font-size:11px;background:#0b1017;border-radius:12px;padding:2px 0}
+  .tl-r .L{text-align:right}.tl-r small{display:block;color:#7C8797;font-size:10.5px}
+  .tl-mk{text-align:center;color:#7C8797;font-size:11px;margin:8px 0;background:#0b1017;border-radius:12px;padding:3px 0}
+  .pit{background:linear-gradient(#0f3d24,#0b2f1c);border:1px solid #1d5a38;border-radius:12px;padding:14px 4px;display:flex;flex-direction:column;gap:22px;margin:8px 0}
+  .pit .ln{display:flex;justify-content:space-around}
+  .pit .pl{width:64px;text-align:center;font-size:10px;color:#dfe9e2}
+  .pit .pl b{display:flex;width:30px;height:30px;margin:0 auto 2px;border-radius:50%;background:#16212b;border:1.5px solid #3ECF8E;align-items:center;justify-content:center;font-size:12px;color:#fff}
+  .pit .pl.sub b{border-color:#ff6b6b}
+  .sc-sub-l div{display:flex;gap:10px;padding:6px 4px;border-bottom:1px solid #1A212B;font-size:12.5px}.sc-sub-l span{color:#7C8797;width:24px}
+  .h2h-r{display:grid;grid-template-columns:48px 1fr 40px 26px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #1A212B;font-size:12.5px}
+  .h2h-b{display:inline-block;width:22px;text-align:center;border-radius:5px;font-weight:700;font-size:11px;padding:2px 0}
+  .h2h-b.G{background:#0F2A1F;color:#3ECF8E}.h2h-b.E{background:#3a2f12;color:#f1c453}.h2h-b.P{background:#3a1515;color:#ff6b6b}
+  .sc-vid{display:block;text-decoration:none;color:inherit;background:#0b1017;border:1px solid #1A212B;border-radius:12px;overflow:hidden;margin:8px 0}
+  .sc-vid img{width:100%;display:block;max-height:220px;object-fit:cover}.sc-vid div{padding:9px 11px;font-size:13px}.sc-vid small{display:block;color:#7C8797;font-size:11.5px;margin-top:3px}
   :root { --v-bg:#0D1117; --v-bg2:#0D1117; --v-line:#1A212B; --v-g:#3ECF8E; --v-mut:#7C8797; --v-text:#E6EAF0; --v-gsoft:#0F2A1F; --v-card:#141A23; }
 
   /* Tema claro: se invierte la paleta oscura y se devuelven a su color las imágenes */
@@ -7890,7 +7906,7 @@ function scFav(id) { const f = scFavGet(); if (f[id]) delete f[id]; else f[id] =
 const SC_NM = { possessionPct: "Posesión", totalShots: "Tiros", shotsOnTarget: "Tiros a puerta", wonCorners: "Córners", foulsCommitted: "Faltas", yellowCards: "Amarillas", redCards: "Rojas", saves: "Paradas", offsides: "Fueras de juego", accuratePasses: "Pases buenos", passPct: "% de pases", blockedShots: "Tiros bloqueados", effectiveTackles: "Entradas", interceptions: "Intercepciones", totalPasses: "Pases", shotsOffTarget: "Tiros fuera",
   fieldGoalPct: "% de tiros", threePointFieldGoalPct: "% de triples", freeThrowPct: "% de libres", totalRebounds: "Rebotes", assists: "Asistencias", steals: "Robos", blocks: "Tapones", turnovers: "Pérdidas", fouls: "Faltas", points: "Puntos", offensiveRebounds: "Rebotes ofensivos", defensiveRebounds: "Rebotes defensivos", pointsInPaint: "Puntos en la pintura", fastBreakPoints: "Puntos al contraataque", turnoverPoints: "Puntos tras pérdida", largestLead: "Máxima ventaja", fieldGoalsMade: "Tiros anotados", threePointFieldGoalsMade: "Triples anotados", freeThrowsMade: "Libres anotados", teamTurnovers: "Pérdidas de equipo" };
 async function scOpen(id) {
-  const e = SC.ev.find(x => x.id === id); if (!e) return; SC.cur = e; SC.tab = e.state === "pre" && e.sport === "basketball" ? "an" : "est";
+  const e = SC.ev.find(x => x.id === id); if (!e) return; SC.cur = e; SC.tab = e.sport === "basketball" ? (e.state === "pre" ? "an" : "est") : (e.state === "pre" ? "est" : "ev"); SC.lu = "h";
   document.getElementById("sc-modal").classList.add("on"); document.getElementById("scMT").textContent = `${e.h} - ${e.a}`;
   document.getElementById("scMB").innerHTML = `<div class="muted" style="padding:14px;">Cargando…</div>`;
   try { e.sum = e.sum && Date.now() - e.sumT < 40000 ? e.sum : await scGet(SC_BASE + `${e.sport}/${e.slug}/summary?event=${e.id}`); e.sumT = Date.now(); } catch (x) { e.sum = null; }
@@ -7900,10 +7916,10 @@ function scClose() { document.getElementById("sc-modal").classList.remove("on");
 function scTab(t) { SC.tab = t; scModal(); }
 function scModal() {
   const e = SC.cur; if (!e) return; const s = e.sum || {}, bk = e.sport === "basketball", hdr = `<div style="text-align:center; margin:4px 0 8px;"><div style="font-size:26px; font-weight:800;">${e.state === "pre" ? "–" : scEsc(e.hs)} <span style="color:#7C8797">:</span> ${e.state === "pre" ? "–" : scEsc(e.as)}</div><div class="${e.state === "in" ? "sc-st1 live" : "muted"}" style="font-size:12px;">${scEsc(e.lg)} · ${scEsc(scStTxt(e))}</div>${scOddsTxt(e.odds) ? `<div class="muted" style="font-size:11px;">💰 ${scEsc(scOddsTxt(e.odds))}</div>` : ""}</div>`;
-  const tabs = `<div class="sc-tab2">${[["est", "Estadísticas"], bk ? ["jug", "Jugadores"] : ["ev", "Eventos"], ["an", "Tendencias"]].filter(Boolean).map(([k, n]) => `<button class="sc-tab ${SC.tab === k ? "on" : ""}" onclick="scTab('${k}')">${n}</button>`).join("")}</div>`;
+  const tabs = `<div class="sc-tab2">${(bk ? [["est", "Estadísticas"], ["jug", "Jugadores"], ["an", "Tendencias"]] : [["ev", "Cronología"], ["est", "Estadísticas"], ["res", "Resumen"], ["cu", "Cuotas"], ["al", "Alineaciones"], ["h2h", "H2H"], ["cl", "Clasificación"], ["an", "Tendencias"]]).map(([k, n]) => `<button class="sc-tab ${SC.tab === k ? "on" : ""}" onclick="scTab('${k}')">${n}</button>`).join("")}</div>`;
   let body = "";
-  if (SC.tab === "est") body = scStats(s, e); else if (SC.tab === "jug") body = scBox(s, e); else if (SC.tab === "ev") body = scEvents(s, e); else body = `<div id="scAnBox"></div>`;
-  document.getElementById("scMB").innerHTML = hdr + tabs + body; if (SC.tab === "an") scAnalyzeGame(e);
+  if (SC.tab === "est") body = scStats(s, e); else if (SC.tab === "jug") body = scBox(s, e); else if (SC.tab === "ev") body = scEvents(s, e); else if (SC.tab === "res") body = scResumen(s, e); else if (SC.tab === "cu") body = scCuotas(s, e); else if (SC.tab === "al") body = scAlin(s, e); else if (SC.tab === "h2h") body = scH2H(s, e); else if (SC.tab === "cl") body = `<div id="scClBox"><div class="muted" style="padding:14px;">Cargando clasificación…</div></div>`; else body = `<div id="scAnBox"></div>`;
+  document.getElementById("scMB").innerHTML = hdr + tabs + body; if (SC.tab === "an") scAnalyzeGame(e); if (SC.tab === "cl") scClasif(e);
 }
 function scStats(s, e) {
   const T = ((s.boxscore || {}).teams || []); if (T.length < 2) return `<div class="muted" style="padding:14px;">ESPN todavía no tiene estadísticas de este partido.</div>`;
@@ -7922,9 +7938,72 @@ function scBox(s, e) {
     return `<div style="font-weight:700; margin:8px 0 4px;">${scEsc(tm.team && tm.team.displayName)}</div><div style="overflow-x:auto;"><table class="sc-tb"><thead><tr><th>Jugador</th>${cols.map(c => `<th>${c === "TO" ? "PER" : c === "REB" ? "REB" : c}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`; }).join("");
 }
 function scEvents(s, e) {
-  const K = (s.keyEvents || []).filter(x => x.type && !/kickoff|halftime|end/i.test(x.type.text || "")); if (!K.length) return `<div class="muted" style="padding:14px;">Sin eventos todavía.</div>`;
-  const ic = t => /goal/i.test(t) ? "⚽" : /yellow/i.test(t) ? "🟨" : /red/i.test(t) ? "🟥" : /substit/i.test(t) ? "🔁" : "•";
-  return K.map(x => `<div style="display:flex; gap:10px; padding:6px 0; border-bottom:1px solid #1A212B; font-size:13px;"><span style="width:38px; color:#9AA5B1;">${scEsc((x.clock && x.clock.displayValue) || "")}</span><span>${ic(x.type.text)}</span><span style="flex:1;">${scEsc(x.shortText || x.text || x.type.text)}</span></div>`).join("");
+  const K = (s.keyEvents || []).filter(x => x.type && !/kickoff|end/i.test(x.type.text || "")); if (!K.length) return `<div class="muted" style="padding:14px;">Sin eventos todavía.</div>`;
+  const ic = t => /own/i.test(t) && /goal/i.test(t) ? "⚽🔴" : /penalty/i.test(t) && /goal|scored/i.test(t) ? "⚽ (p)" : /goal/i.test(t) ? "⚽" : /yellow/i.test(t) ? "🟨" : /red/i.test(t) ? "🟥" : /substit/i.test(t) ? "🔁" : /var/i.test(t) ? "📺" : /penalty/i.test(t) ? "❌ pen." : "•";
+  const nm = x => (x && x.athlete && (x.athlete.displayName || x.athlete.shortName)) || "";
+  const mv = x => (x.clock && x.clock.value) || 0;
+  const L = K.slice().sort((a, b) => mv(b) - mv(a));
+  return `<div style="margin-top:4px;">` + L.map(x => {
+    const t = (x.type && x.type.text) || "", pa = x.participants || [], home = x.team && String(x.team.id) === String(e.hid), min = (x.clock && x.clock.displayValue) || "";
+    if (/halftime|half time|full time|end of/i.test(t)) return `<div class="tl-mk">${scEsc(/half/i.test(t) ? "Descanso" : "Final")} ${scEsc(min)}</div>`;
+    let main = nm(pa[0]) || scEsc(x.shortText || x.text || t), sub = "";
+    if (/substit/i.test(t)) sub = pa[1] ? "Sale " + nm(pa[1]) : ""; else if (/goal/i.test(t) && pa[1]) sub = "Asist. " + nm(pa[1]);
+    const side = `<div class="${home ? "L" : ""}">${ic(t)} <b>${scEsc(main)}</b>${sub ? `<small>${scEsc(sub)}</small>` : ""}</div>`;
+    return `<div class="tl-r">${home ? side : "<div></div>"}<div class="m">${scEsc(min)}</div>${home ? "<div></div>" : side}</div>`;
+  }).join("") + `</div>`;
+}
+function scAlin(s, e) {
+  const R = s.rosters || []; if (R.length < 2) return `<div class="muted" style="padding:14px;">ESPN publica las alineaciones poco antes del partido.</div>`;
+  const side = SC.lu || "h", r = R.find(x => String(x.team && x.team.id) === String(side === "h" ? e.hid : e.aid)) || R[side === "h" ? 0 : 1], ro = r.roster || [];
+  const st = ro.filter(p => p.starter).sort((a, b) => (+a.formationPlace || 99) - (+b.formationPlace || 99)), bench = ro.filter(p => !p.starter);
+  const fm = String(r.formation || "").split("-").map(Number).filter(Boolean), lines = fm.length ? [1, ...fm] : [st.length];
+  let i = 0, rows = lines.map(n => st.slice(i, (i += n))).filter(x => x.length).reverse();
+  const pl = (p, c) => `<div class="pl ${c || ""}"><b>${scEsc(p.jersey || "")}</b>${scEsc((p.athlete && (p.athlete.shortName || p.athlete.displayName)) || "")}</div>`;
+  const tg = `<div class="seg" style="margin:6px 0;">${[["h", e.h], ["a", e.a]].map(([k, n]) => `<button class="seg-b ${side === k ? "active" : ""}" style="flex:1;" onclick="SC.lu='${k}'; scModal()">${scEsc(n)}</button>`).join("")}</div>`;
+  if (!st.length) return tg + `<div class="muted" style="padding:14px;">Alineación todavía no disponible.</div>`;
+  return tg + `<div class="muted" style="font-size:12px;">Formación ${scEsc(r.formation || "—")}</div><div class="pit">${rows.map(l => `<div class="ln">${l.map(p => pl(p)).join("")}</div>`).join("")}</div>
+    <div style="font-size:11px; color:#7C8797; margin:10px 0 2px; letter-spacing:.06em;">SUPLENTES</div><div class="sc-sub-l">${bench.map(p => `<div><span>${scEsc(p.jersey || "")}</span><b style="font-weight:600;">${scEsc((p.athlete && p.athlete.displayName) || "")}</b>${p.subbedIn ? ' <em style="color:#3ECF8E; font-style:normal;">↑ entró</em>' : ""}</div>`).join("") || '<div class="muted">Sin suplentes.</div>'}</div>`;
+}
+function scFormRows(evs, tid) {
+  return (evs || []).slice(0, 5).map(x => {
+    const home = String(x.homeTeamId) === String(tid), a = +(home ? x.homeTeamScore : x.awayTeamScore), b = +(home ? x.awayTeamScore : x.homeTeamScore), op = (x.opponent && (x.opponent.displayName || x.opponent.name || x.opponent.abbreviation)) || "Rival", r = x.gameResult || (a > b ? "W" : a < b ? "L" : "D"), c = r === "W" ? "G" : r === "L" ? "P" : "E";
+    return `<div class="h2h-r"><span style="color:#7C8797;">${x.gameDate ? scEsc(new Date(x.gameDate).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" })) : ""}</span><span>${home ? "🏠" : "✈"} ${scEsc(op)}</span><b>${isNaN(a) ? "–" : a + "-" + b}</b><span class="h2h-b ${c}">${c}</span></div>`; }).join("");
+}
+function scH2H(s, e) {
+  const F = (s.boxscore && s.boxscore.form) || [], H = s.headToHeadGames || [];
+  if (!F.length && !H.length) return `<div class="muted" style="padding:14px;">ESPN no tiene historial para este partido. Tienes los enfrentamientos directos en «Ver partido» desde los equipos.</div>`;
+  const nmOf = id => String(id) === String(e.hid) ? e.h : String(id) === String(e.aid) ? e.a : "Equipo";
+  let out = F.map(f => { const id = f.team && f.team.id; return `<div style="font-weight:700; margin:10px 0 2px;">Últimos partidos: ${scEsc(nmOf(id))}</div>${scFormRows(f.events, id) || '<div class="muted">Sin datos.</div>'}`; }).join("");
+  const hh = H.flatMap(g => (g.events || []).map(x => ({ x, id: g.team && g.team.id }))).filter((o, i, a) => a.findIndex(z => z.x.id && z.x.id === o.x.id) === i).slice(0, 6);
+  if (hh.length) out += `<div style="font-weight:700; margin:14px 0 2px;">Enfrentamientos directos</div>` + hh.map(o => `<div class="h2h-r"><span style="color:#7C8797;">${o.x.gameDate ? scEsc(new Date(o.x.gameDate).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "2-digit" })) : ""}</span><span>${scEsc((o.x.homeTeamName) || nmOf(o.x.homeTeamId))} – ${scEsc((o.x.awayTeamName) || nmOf(o.x.awayTeamId))}</span><b>${scEsc(o.x.homeTeamScore)}-${scEsc(o.x.awayTeamScore)}</b><span></span></div>`).join("");
+  return out;
+}
+async function scClasif(e) {
+  const box = document.getElementById("scClBox"); if (!box) return; const slug = e.slug;
+  try {
+    if (!slug || slug === "all") throw 0;
+    if (!TMS_ST[slug] || Date.now() - TMS_ST[slug].t > 36e5) { const r = await fetch(`https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`); if (!r.ok) throw 0; TMS_ST[slug] = { t: Date.now(), j: await r.json() }; }
+    const j = TMS_ST[slug].j, gs = (j.children && j.children.length ? j.children : [j]).filter(x => x.standings && (x.standings.entries || []).length), g = gs.find(x => x.standings.entries.some(en => [String(e.hid), String(e.aid)].includes(String(en.team.id)))); if (!g) throw 0;
+    const rows = g.standings.entries.map(en => { const st = {}; (en.stats || []).forEach(x => st[x.name] = x.value); return { id: String(en.team.id), n: en.team.displayName || en.team.name, pj: st.gamesPlayed, g: st.wins, e: st.ties, p: st.losses, dg: st.pointDifferential, pts: st.points, rk: st.rank }; }).sort((a, b) => (a.rk || 99) - (b.rk || 99));
+    const live = e.state === "in" ? `<div class="muted" style="font-size:11.5px; margin-bottom:6px;">🔴 En vivo: junto a cada equipo, el marcador de su partido de ahora.</div>` : "";
+    box.innerHTML = live + `<div style="font-weight:700; margin-bottom:4px;">${scEsc(g.name || j.name || e.lg)}</div><div class="tm-st" style="max-height:none;"><table class="tm-t"><tr><th>#</th><th style="text-align:left;">Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>DG</th><th>Pts</th></tr>${rows.map((r, i) => { const me = r.id === String(e.hid) || r.id === String(e.aid), sc = me && e.state !== "pre" ? (r.id === String(e.hid) ? e.hs + ":" + e.as : e.as + ":" + e.hs) : ""; return `<tr class="${me ? "me" : ""}"><td>${r.rk || i + 1}</td><td class="l"><span style="display:inline-flex;align-items:center;gap:6px;">${vsLg(r.id)}${scEsc(r.n)}${sc ? ` <em style="font-style:normal;background:#3a1515;color:#ff6b6b;border-radius:5px;padding:0 5px;font-size:10.5px;">${scEsc(sc)}</em>` : ""}</span></td><td>${r.pj ?? ""}</td><td>${r.g ?? ""}</td><td>${r.e ?? ""}</td><td>${r.p ?? ""}</td><td>${r.dg ?? ""}</td><td><b>${r.pts ?? ""}</b></td></tr>`; }).join("")}</table></div>`;
+  } catch (x) { box.innerHTML = `<div class="muted" style="padding:14px;">ESPN no tiene clasificación para esta competición.</div>`; }
+}
+function scResumen(s, e) {
+  const V = (s.videos || []).slice(0, 4), A = ((s.news && s.news.articles) || []).slice(0, 4), art = s.article;
+  const lk = o => (o.links && ((o.links.web && o.links.web.href) || (o.links.mobile && o.links.mobile.href))) || (o.links && o.links[0] && o.links[0].href) || "";
+  const th = o => o.thumbnail || (o.images && o.images[0] && o.images[0].url) || "";
+  let out = "";
+  if (art && (art.headline || art.description)) out += `<div class="sc-vid" style="padding:10px 12px;"><b>${scEsc(art.headline || "")}</b><small>${scEsc(art.description || "")}</small></div>`;
+  out += V.map(v => `<a class="sc-vid" href="${scEsc(lk(v))}" target="_blank" rel="noopener">${th(v) ? `<img src="${scEsc(th(v))}" loading="lazy" onerror="this.style.display='none'">` : ""}<div><b>▶ ${scEsc(v.headline || v.description || "Vídeo")}</b>${v.description && v.headline ? `<small>${scEsc(v.description)}</small>` : ""}</div></a>`).join("");
+  out += A.map(v => `<a class="sc-vid" href="${scEsc(lk(v))}" target="_blank" rel="noopener"><div><b>${scEsc(v.headline || "")}</b>${v.description ? `<small>${scEsc(v.description)}</small>` : ""}</div></a>`).join("");
+  return out ? out + `<div class="muted" style="font-size:11px; margin-top:8px;">Los vídeos y noticias se abren en ESPN.</div>` : `<div class="muted" style="padding:14px;">ESPN no tiene resumen ni vídeos de este partido todavía.</div>`;
+}
+function scCuotas(s, e) {
+  const P = (s.pickcenter || []).filter(x => x && (x.provider || x.details)), o = e.odds; if (!P.length && !o) return `<div class="muted" style="padding:14px;">ESPN no publica cuotas de este partido.</div>`;
+  const ml = v => v == null ? "–" : scEsc(typeof v === "object" ? (v.current ? (v.current.moneyLine || v.moneyLine) : "") || "" : v);
+  const row = p => `<div style="background:#0b1017; border:1px solid #1A212B; border-radius:12px; padding:10px 12px; margin:8px 0;"><b>${scEsc((p.provider && p.provider.name) || "Casa")}</b>${p.details ? `<div class="muted" style="font-size:12px;">${scEsc(p.details)}</div>` : ""}<div style="display:flex; gap:10px; margin-top:6px; font-size:12.5px; flex-wrap:wrap;">${p.homeTeamOdds && p.homeTeamOdds.moneyLine != null ? `<span>${scEsc(e.h)}: <b>${scEsc(p.homeTeamOdds.moneyLine)}</b></span>` : ""}${p.drawOdds && p.drawOdds.moneyLine != null ? `<span>Empate: <b>${scEsc(p.drawOdds.moneyLine)}</b></span>` : ""}${p.awayTeamOdds && p.awayTeamOdds.moneyLine != null ? `<span>${scEsc(e.a)}: <b>${scEsc(p.awayTeamOdds.moneyLine)}</b></span>` : ""}${p.overUnder != null ? `<span>Total: <b>${scEsc(p.overUnder)}</b></span>` : ""}</div></div>`;
+  return (P.map(row).join("") || (scOddsTxt(o) ? `<div class="sc-vid" style="padding:10px 12px;">💰 ${scEsc(scOddsTxt(o))}</div>` : "")) + `<div class="muted" style="font-size:11px; margin-top:6px;">Cuotas americanas (moneyline) de ESPN. Para cuotas europeas y más mercados usa Pregame.</div>`;
 }
 /* ---------- Tendencias de jugadores (baloncesto) ---------- */
 const SC_STATS = [["PTS", "Puntos"], ["REB", "Rebotes"], ["AST", "Asistencias"], ["3PM", "Triples"], ["STL", "Robos"], ["BLK", "Tapones"], ["PRA", "Pts+Reb+Ast"], ["PR", "Pts+Reb"], ["PA", "Pts+Ast"], ["RA", "Reb+Ast"]];
