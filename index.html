@@ -7841,7 +7841,7 @@ function scBox(s, e) {
   const P = ((s.boxscore || {}).players || []); if (!P.length) return `<div class="muted" style="padding:14px;">El box score aparece cuando empieza el partido.</div>`;
   const cols = ["MIN", "PTS", "REB", "AST", "STL", "BLK", "TO", "FG", "3PT"];
   return P.map(tm => { const st = (tm.statistics || [])[0]; if (!st) return ""; const lb = st.labels || [], ix = cols.map(c => lb.indexOf(c));
-    const rows = (st.athletes || []).filter(a => !a.didNotPlay && (a.stats || []).length).map(a => `<tr><td>${scEsc((a.athlete && (a.athlete.shortName || a.athlete.displayName)) || "")}</td>${ix.map(i => `<td>${i < 0 ? "" : scEsc(a.stats[i])}</td>`).join("")}</tr>`).join("");
+    const rows = (st.athletes || []).filter(a => !a.didNotPlay && (a.stats || []).length).map(a => `<tr><td ${e && e.slug === "nba" && a.athlete && a.athlete.id ? `style="cursor:pointer; text-decoration:underline dotted;" onclick="scClose(); nbPlayer('${a.athlete.id}')"` : ""}>${scEsc((a.athlete && (a.athlete.shortName || a.athlete.displayName)) || "")}</td>${ix.map(i => `<td>${i < 0 ? "" : scEsc(a.stats[i])}</td>`).join("")}</tr>`).join("");
     return `<div style="font-weight:700; margin:8px 0 4px;">${scEsc(tm.team && tm.team.displayName)}</div><div style="overflow-x:auto;"><table class="sc-tb"><thead><tr><th>Jugador</th>${cols.map(c => `<th>${c === "TO" ? "PER" : c === "REB" ? "REB" : c}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`; }).join("");
 }
 function scEvents(s, e) {
@@ -7880,7 +7880,7 @@ function scTrends(p) {
   return out;
 }
 function scPropHtml(t) {
-  return `<div class="sc-pp"><div class="h"><div><div class="n">${scEsc(t.p.name)}</div><div class="s">${scEsc(t.p.team)} vs ${scEsc(t.p.opp)}</div></div><span class="tg ${t.over ? "o" : "u"}">${scEsc(t.tag || ((t.over ? "Más " : "Menos ") + t.L + " " + ({ PRA: "P+R+A", PR: "P+R", PA: "P+A", RA: "R+A" }[t.k] || t.k)))}</span></div>
+  return `<div class="sc-pp"><div class="h"><div><div class="n" ${SC.sport === "basketball" && t.p.id && t.p.lg === "NBA" ? `style="cursor:pointer; text-decoration:underline dotted;" title="Ver perfil" onclick="event.stopPropagation(); scClose(); nbPlayer('${t.p.id}','${t.k}')"` : ""}>${scEsc(t.p.name)}</div><div class="s">${scEsc(t.p.team)} vs ${scEsc(t.p.opp)}</div></div><span class="tg ${t.over ? "o" : "u"}">${scEsc(t.tag || ((t.over ? "Más " : "Menos ") + t.L + " " + ({ PRA: "P+R+A", PR: "P+R", PA: "P+A", RA: "R+A" }[t.k] || t.k)))}</span></div>
   <div class="t">${t.txt ? scEsc(t.txt) : `${scEsc(t.p.name.split(" ").slice(-1)[0])} ${t.over ? "superó los" : "se quedó por debajo de los"} ${t.L} ${scEsc(t.nm.toLowerCase())} en ${t.h} de sus últimos ${t.n} partidos (media ${t.avg.toFixed(1)}).`}</div>
   <div class="sc-dots">${t.dots.map(d => `<i class="${d ? "h" : ""}"></i>`).join("")}<em>${t.h}/${t.n}</em></div></div>`;
 }
