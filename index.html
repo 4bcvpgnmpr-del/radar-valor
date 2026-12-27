@@ -5007,7 +5007,7 @@ function vsSeg(items, cur, fn) { return `<div class="seg">${items.map(([k, t]) =
 /* --- equipo --- */
 const VS_TROWS = [["totalShots", "Tiros totales"], ["shotsOnTarget", "Tiros a puerta"], ["wonCorners", "Córners"], ["foulsCommitted", "Faltas cometidas"], ["yellowCards", "Tarjetas amarillas"], ["redCards", "Tarjetas rojas"], ["possessionPct", "Posesión (%)"], ["saves", "Paradas"], ["offsides", "Fueras de juego"], ["__g", "Goles"]];
 async function vsTeam(slug, tid) {
-  vsRemember(); vsT = { slug, tid: String(tid), lim: 20, loc: "all", sel: "all", ids: [], name: "", next: null }; switchView("vsteam");
+  pjReset(); vsRemember(); vsT = { slug, tid: String(tid), lim: 20, loc: "all", sel: "all", ids: [], name: "", next: null }; switchView("vsteam");
   const box = document.getElementById("vsTeamBox"); box.innerHTML = `<div class="muted" style="padding:40px; text-align:center;" id="vsTMsg">Cargando equipo…</div>`;
   try { const sc = await espnGet(`${slug}/teams/${tid}/schedule`), all = sc.events || [];
     vsT.name = (sc.team && (sc.team.displayName || sc.team.name)) || "Equipo";
@@ -5035,6 +5035,20 @@ function vsTeamDraw() {
       <tr><td class="l" style="color:var(--v-text);">Resultados</td><td class="m"><span class="sc w">${W}</span> <span class="sc lo">${L}</span> <span class="sc dr">${D}</span></td>${cols.map(c => `<td><span class="sc ${c.me.s > c.op.s ? "w" : c.me.s < c.op.s ? "lo" : "dr"}" style="display:inline-block; font-size:11px; border-radius:5px; padding:1px 6px; font-weight:700;">${c.me.s}-${c.op.s}</span></td>`).join("")}</tr>
       ${rows.map(r => `<tr><td class="l">${r[1]}</td><td class="m">${f(avg(r[0], 0))}<small>${f(avg(r[0], 1))}</small></td>${cols.map(c => `<td class="c">${val(c, r[0], 0) ?? 0}<small>${val(c, r[0], 1) ?? 0}</small></td>`).join("")}</tr>`).join("")}</table></div>
       <div class="muted" style="font-size:11px; margin:8px 24px;">El número grande es del equipo; el pequeño, del rival. Datos de ESPN; no distingue primera y segunda parte.</div>` : `<div class="muted" style="padding:30px; text-align:center;">No hay partidos con estadísticas para este filtro.</div>`}</div>`;
+  if (T.tab !== "sq") vsPjTeam(box);
+}
+
+/* --- Fútbol: perfil de equipo (Equipo · Rival · Partido) con Registro · Tabla · Gráfico --- */
+const PJ_TMK = [["__g", "Goles", "Gol"], ["totalShots", "Remates", "Rem"], ["shotsOnTarget", "A puerta", "RaP"], ["wonCorners", "Córners", "Cór"], ["foulsCommitted", "Faltas", "Fal"], ["yellowCards", "Amarillas", "Ama"], ["redCards", "Rojas", "Roj"], ["offsides", "Fueras de juego", "FJ"], ["saves", "Paradas", "Par"], ["possessionPct", "Posesión %", "Pos"]];
+function vsPjTeam(box) {
+  const T = vsT, tid = T.tid; if (!T.mode) T.mode = "team";
+  const tabs = box.querySelector(".vs-tabs"); if (!tabs) return; [...tabs.children].forEach(sp => { if (/🔒/.test(sp.textContent)) sp.remove(); }); while (tabs.nextSibling) tabs.nextSibling.remove();
+  const ms = T.ids.map(id => prCache.get(T.slug + "|" + id)).filter(m => m && m.v === 2 && m.c && m.c.length === 2);
+  const rows = ms.map(m => { const me = m.c.find(x => x.id === tid), op = m.c.find(x => x.id !== tid); if (!me || !op) return null; const a = m.ts[tid] || {}, b = m.ts[op.id] || {}, v = {}; PJ_TMK.forEach(([k]) => { const x = k === "__g" ? me.s : a[k], y = k === "__g" ? op.s : b[k]; v[k] = T.mode === "team" ? (x || 0) : T.mode === "rival" ? (y || 0) : (x || 0) + (y || 0); });
+    return { d: m.d, opp: op.n, logo: vsLg(op.id), home: !!me.h, res: me.s > op.s ? "V" : me.s < op.s ? "D" : "E", sc: `${me.s}-${op.s}`, start: true, v }; }).filter(Boolean).sort((x, y) => String(y.d).localeCompare(String(x.d)));
+  const md = document.createElement("div"); md.innerHTML = `<div class="seg" style="width:100%; margin:12px 0 4px;">${[["team", "Equipo"], ["rival", "Rival"], ["match", "Partido"]].map(([k, t]) => `<button class="seg-b ${T.mode === k ? "active" : ""}" style="flex:1;" onclick="vsT.mode='${k}'; PJ.line=null; vsTeamDraw()">${t}</button>`).join("")}</div><div class="muted" style="font-size:11.5px; margin:0 2px 6px;">${T.mode === "team" ? "Lo que hace " + T.name : T.mode === "rival" ? "Lo que consiguen sus rivales contra " + T.name : "Suma de los dos equipos en los partidos de " + T.name}</div><div id="pjHost"></div>`;
+  while (md.firstChild) box.appendChild(md.firstChild); PJ.redraw = () => vsTeamDraw();
+  pjDraw({ host: box.querySelector("#pjHost"), rows, mks: PJ_TMK, defMk: "totalShots", kind: "soccer", nostart: true, note: rows.length ? `${rows.length} partidos recientes con estadísticas de ESPN. No distingue primera y segunda parte ni da xG.` : "Sin partidos con estadísticas." });
 }
 function vsTLoc(v) { vsTSet("loc", v); }
 function vsSquad() {
@@ -8105,7 +8119,7 @@ function pjDraw(cfg) {
     <label>Lado<div class="seg"><button class="seg-b ${P.side === "over" ? "active" : ""}" onclick="pjSet('side','over')">Over ${n ? Math.round(ov / n * 100) : 0}%</button><button class="seg-b ${P.side === "under" ? "active" : ""}" onclick="pjSet('side','under')">Under ${n ? 100 - Math.round(ov / n * 100) : 0}%</button></div></label></div>`;
   const mkb = `<div class="pj-mk">${cfg.mks.map(([k, t]) => `<button class="${k === P.mk ? "on" : ""}" onclick="pjSet('mk','${k}')">${t}</button>`).join("")}</div>`;
   const minAvg = cfg.hasMin && n ? Math.round(win.reduce((a, r) => a + (r.min || 0), 0) / n) : null;
-  const sum = `<div class="vs-sum"><span>Media<b>${avg.toFixed(1)}</b></span><span>Mediana<b>${med}</b></span><span>Racha<b>${strk}</b></span><span>Acierto<b style="color:${pct >= 70 ? "#3ECF8E" : pct >= 50 ? "#E5A93D" : "#E5484D"}">${pct}% (${hit}/${n})</b></span>${minAvg != null ? `<span>Min. prom.<b>${minAvg}</b></span>` : ""}<span>Línea<b>${L}</b></span></div>`;
+  const sum = `<div class="vs-sum"><span>Media<b>${avg.toFixed(1)}</b></span><span>Mediana<b>${med}</b></span><span>Racha<b>${strk}</b></span><span>Máx<b>${n ? nbF(Math.max(...vals), 1) : "–"}</b></span><span>Mín<b>${n ? nbF(Math.min(...vals), 1) : "–"}</b></span><span>Acierto<b style="color:${pct >= 70 ? "#3ECF8E" : pct >= 50 ? "#E5A93D" : "#E5484D"}">${pct}% (${hit}/${n})</b></span>${minAvg != null ? `<span>Min. prom.<b>${minAvg}</b></span>` : ""}<span>Línea<b>${L}</b></span></div>`;
   let body = "";
   if (!all.length) body = `<div class="muted" style="padding:24px; text-align:center;">Sin partidos con estos filtros.</div>`;
   else if (P.tab === "reg") {
@@ -8113,8 +8127,8 @@ function pjDraw(cfg) {
       ${all.slice(0, Math.max(P.lim, 10)).map(r => `<tr><td class="l"><span style="display:inline-flex; gap:6px; align-items:center;">${r.logo || ""}<span>${r.home ? "vs" : "@"} ${r.opp}<br><small class="muted">${pjFmtD(r.d)}</small></span></span></td><td><span class="pj-chip ${r.res}">${r.sc}</span></td>${cfg.hasMin ? `<td>${r.min != null ? Math.round(r.min) + "'" : "–"}</td>` : ""}${cols.map(([k]) => { const v = r.v[k] || 0, sel = k === P.mk; return `<td class="${sel ? "sel" : ""}" ${sel ? `style="color:${ok(v) ? "#3ECF8E" : "#E5484D"}"` : ""}>${Math.round(v * 10) / 10}</td>`; }).join("")}</tr>`).join("")}</table></div>`;
   } else if (P.tab === "tab") {
     const mx = Math.max(1, ...all.map(r => r.v[P.mk] || 0)), avgA = all.reduce((a, r) => a + (r.v[P.mk] || 0), 0) / all.length; let lines;
-    if (cfg.kind === "soccer") lines = Array.from({ length: Math.min(9, Math.floor(mx) + 2) }, (_, i) => i + 0.5);
-    else { const st = avgA < 12 ? 1 : avgA < 30 ? 2 : 3, c = Math.floor(avgA) + 0.5; lines = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => c + i * st).filter(x => x > 0); }
+    if (cfg.kind === "soccer" && mx <= 10) lines = Array.from({ length: Math.min(9, Math.floor(mx) + 2) }, (_, i) => i + 0.5);
+    else { const st = avgA < 12 ? 1 : avgA < 30 ? 2 : avgA < 60 ? 3 : 5, c = Math.floor(avgA) + 0.5; lines = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => c + i * st).filter(x => x > 0); }
     const wins = [["L5", 5], ["L10", 10], ["L20", 20], ["Temp.", 999]], cls = p => p >= 80 ? "pj-g4" : p >= 60 ? "pj-g3" : p >= 40 ? "pj-n" : p >= 20 ? "pj-r3" : "pj-r4";
     body = `<table class="pj-hm"><tr><th>${P.side === "over" ? "Más de" : "Menos de"}</th>${wins.map(([t, w]) => `<th>${t}<br><small>${Math.min(w, all.length)} PJ</small></th>`).join("")}</tr>
       ${lines.map(ln => `<tr class="${ln === L ? "cur" : ""}" onclick="pjPick(${ln})"><td class="ln">${ln}</td>${wins.map(([t, w]) => { const sl = all.slice(0, w), h = sl.filter(r => P.side === "over" ? (r.v[P.mk] || 0) > ln : (r.v[P.mk] || 0) < ln).length, pc = sl.length ? Math.round(h / sl.length * 100) : 0; return `<td class="${cls(pc)}">${pc}%<small>${h}/${sl.length}</small></td>`; }).join("")}</tr>`).join("")}</table>
