@@ -968,6 +968,7 @@
   </div>
 
   <div id="view-picks" class="view">
+    <div class="oddsStaleBox"></div>
     <div data-help="picks"></div>
     <div class="panel" style="margin-bottom:14px;">
       <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:end; justify-content:center;">
@@ -1404,6 +1405,7 @@
       <button class="small ghost" onclick="cpDay(null)">Todos</button>
     </div>
     <div class="chip-row mini" id="cpChips"></div>
+    <div class="oddsStaleBox"></div>
     <div class="pg-count" id="cpCount"></div>
     <div class="pg-layout">
       <aside class="pg-side">
@@ -1885,6 +1887,7 @@ function switchView(v) {
   if (v === "coupon") { cpFillPresets(document.getElementById("cpPreset").value); renderCoupon(); }
   if (v === "explore") { exFillLeagues(); document.getElementById("exLeague").value = exEspn ? "espn:" + exEspn : document.getElementById("trLeague").value; if (!trData && !exEspn) loadTrends(); else renderExplore(); }
   if (v === "daydash") { renderDdChips(); if (!trData) loadTrends(); }
+  if (v === "picks") { try { oddsStaleRender(); } catch (e) { } }
   if (v === "picks") { const a = document.getElementById("pkPlLg"), b = document.getElementById("plsLeague"); if (a && !a.options.length) { try { plsInit(); } catch (e) { } if (b) a.innerHTML = b.innerHTML; } setTimeout(pkRun, 20); }
   if (v === "trends" && !trData) loadTrends();
   renderDashboard();
@@ -2129,9 +2132,21 @@ async function loadOdds(forceRefresh) {
   }
 }
 
+/* Aviso cuando las cuotas de The Odds API están viejas o ya no quedan partidos por jugar */
+function oddsStaleInfo() {
+  const now = Date.now(); let n = 0, u = 0, t = 0; DD_LEAGUES.forEach(l => { try { const c = JSON.parse(localStorage.getItem(ODDS_CACHE_PREFIX + l.odds) || "null"); if (c && c.data && c.data.length) { n += c.data.length; u += c.data.filter(m => Date.parse(m.commence_time) >= now - 3 * 36e5).length; t = Math.max(t, c.timestamp || 0); } } catch (e) { } });
+  if (!n) return { none: true }; const h = (now - t) / 36e5; return (!u || h > 24) ? { u, h, t } : null;
+}
+function oddsStaleRender() {
+  const els = document.querySelectorAll(".oddsStaleBox"); if (!els.length) return; const i = oddsStaleInfo(), key = getOddsKey();
+  const age = h => h >= 48 ? Math.round(h / 24) + " días" : Math.round(h) + " horas";
+  const html = !i ? "" : `<div style="border:1px solid #E5A93D; background:#2A2112; color:#F2D9A0; border-radius:12px; padding:10px 12px; margin:0 0 12px; font-size:13px;">⚠️ ${i.none ? "No tienes cuotas de The Odds API guardadas." : `Tus cuotas de The Odds API son de <b>hace ${age(i.h)}</b>${i.u ? "" : " y ya no queda ningún partido por jugar"}. Por eso estas pantallas salen vacías o con partidos pasados.`}
+    ${key ? `<div style="margin-top:8px;"><button class="small" onclick="loadAllLeagues()">Actualizar cuotas de todas las ligas (≈ ${DD_LEAGUES.length * 6} créditos de tus 500 al mes)</button> <span class="oddsStaleMsg muted" style="font-size:11px;"></span></div><div style="font-size:11px; margin-top:4px; opacity:.8;">Para gastar menos, entra en «Partidos y valor» y carga solo las ligas que juegas.</div>` : `<div style="margin-top:6px;">Falta tu clave de The Odds API (ajustes).</div>`}</div>`;
+  els.forEach(e => { e.innerHTML = html; });
+}
 async function loadAllLeagues() {
   const key = getOddsKey(); if (!key) { alert("Primero guarda tu Odds API key."); return; }
-  const st = document.getElementById("status");
+  const st0 = document.getElementById("status"), st = { set textContent(v) { st0.textContent = v; document.querySelectorAll(".oddsStaleMsg").forEach(e => { e.textContent = v; }); }, get textContent() { return st0.textContent; } };
   const todo = DD_LEAGUES.filter(l => { try { const c = JSON.parse(localStorage.getItem(`${ODDS_CACHE_PREFIX}${l.odds}`) || "null"); return !(c && Date.now() - c.timestamp < 6 * 3600000); } catch (e) { return true; } });
   if (!todo.length) { st.textContent = "Todas las ligas ya tienen cuotas de las últimas 6 horas."; return; }
   const cost = todo.length * 6;
@@ -2149,6 +2164,7 @@ async function loadAllLeagues() {
     } catch (e) { fail++; }
   }
   try { renderDdChips(); pvChips(); } catch (e) {}
+  try { oddsStaleRender(); if (document.getElementById("view-coupon").classList.contains("active")) renderCoupon(); if (document.getElementById("view-picks").classList.contains("active")) pkRun(); } catch (e) {}
   if (st.textContent.startsWith("Error")) return;
   st.textContent = `Listo: ${ok} ligas cargadas${fail ? `, ${fail} sin datos (fuera de temporada)` : ""}${left ? `. Te quedan ${left} consultas este mes` : ""}.`;
   try { if (hbReady) hbInit(); } catch (e) {}
@@ -7057,7 +7073,7 @@ async function cpXLoad() {
   renderCoupon();
 }
 function renderCoupon() {
-  const el = document.getElementById("coupon-content"); if (!el) return;
+  const el = document.getElementById("coupon-content"); if (!el) return; try { oddsStaleRender(); } catch (e) { }
   const day0 = new Date(); day0.setHours(0, 0, 0, 0);
   const lbl = cp.dayOff == null ? "Todos los días" : cp.dayOff === 0 ? "Hoy" : cp.dayOff === 1 ? "Mañana" : new Date(day0.getTime() + cp.dayOff * 86400000).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
   document.getElementById("cpDayLabel").textContent = lbl;
