@@ -5405,7 +5405,7 @@ function cpAll0() {
     else { try { const c = JSON.parse(localStorage.getItem(`${ODDS_CACHE_PREFIX}${l.odds}`) || "null"); if (c) data = c.data; } catch (e) {} }
     (data || []).forEach(m => out.push({ m, l }));
   });
-  return movAugment(out);
+  return movAugment(out).map(it => (it.m && it.m.id && !/^mov/.test(String(it.m.id)) && exXGet(it.m.id)) ? { ...it, m: exBkMerged(it.m) } : it);
 }
 
 const CP_TRK = [["p05", "Más de 0.5 goles"], ["p15", "Más de 1.5 goles"], ["p25", "Más de 2.5 goles"], ["p35", "Más de 3.5 goles"], ["u15", "Menos de 1.5 goles"], ["u25", "Menos de 2.5 goles"], ["u35", "Menos de 3.5 goles"], ["ph05", "Más de 0.5 goles · 1ª parte"], ["ph15", "Más de 1.5 goles · 1ª parte"], ["uh15", "Menos de 1.5 goles · 1ª parte"], ["pbt", "Ambos marcan: Sí"], ["pbn", "Ambos marcan: No"]];
@@ -5832,8 +5832,8 @@ function exBkMerged(m) {
   const x = exXGet(m.id); if (!x) return m;
   const bks = (m.bookmakers || []).map(b => ({ ...b, markets: (b.markets || []).map(k => ({ ...k, outcomes: (k.outcomes || []).slice() })) })), into = { alternate_totals: "totals", alternate_spreads: "spreads", alternate_team_totals: "team_totals" };
   (x.bookmakers || []).forEach(b => { let t = bks.find(y => y.key === b.key); if (!t) { t = { key: b.key, title: b.title, markets: [] }; bks.push(t); }
-    (b.markets || []).forEach(mk => { const key = into[mk.key] || mk.key; let q = t.markets.find(z => z.key === key); if (!q) { q = { key, outcomes: [] }; t.markets.push(q); }
-      mk.outcomes.forEach(o => { if (!q.outcomes.some(z => z.name === o.name && z.point === o.point && (z.description || "") === (o.description || ""))) q.outcomes.push(o); }); }); });
+    (b.markets || []).forEach(mk => { (mk.key === "totals_h1" ? ["totals_h1", "totals_ht"] : [into[mk.key] || mk.key]).forEach(key => { let q = t.markets.find(z => z.key === key); if (!q) { q = { key, outcomes: [] }; t.markets.push(q); }
+      mk.outcomes.forEach(o => { if (!q.outcomes.some(z => z.name === o.name && z.point === o.point && (z.description || "") === (o.description || ""))) q.outcomes.push(o); }); }); }); });
   return { ...m, bookmakers: bks };
 }
 function exBmRes(bks, m, k) {
@@ -7032,6 +7032,25 @@ async function cpResEnsure() {
     const changed = JSON.stringify(list) !== JSON.stringify(cpRes.list); cpRes = { t: Date.now(), list, busy: false }; if (changed) renderCoupon();
   } catch (e) { cpRes.busy = false; cpRes.t = Date.now(); }
 }
+/* ===== Tabla principal: cargar las líneas 0.5 / 1.5 y 1ª parte (bet365) de los partidos de la página ===== */
+const CP_XM = "alternate_totals,totals_h1";
+let cpXBusy = false, cpXMsg = "", cpVisNow = [];
+function cpXTargets() { return (cpVisNow || []).filter(r => r.m && r.m.id && !/^mov/.test(String(r.m.id)) && r.l && r.l.odds && r.l.odds !== "mov" && !exXGet(r.m.id)); }
+async function cpXLoad() {
+  if (cpXBusy) return; const key = getOddsKey(); if (!key) { cpXMsg = "Falta tu clave de The Odds API (en ajustes)."; renderCoupon(); return; }
+  const T = cpXTargets(); if (!T.length) { cpXMsg = "Ya están cargadas las cuotas extra de esta página (o son partidos de MoviOdds, que no se pueden pedir aquí)."; renderCoupon(); return; }
+  cpXBusy = true; let ok = 0, fail = "", rem = "", used = 0, i = 0;
+  const work = async () => { while (i < T.length && !fail) { const r = T[i++]; cpXMsg = `Cargando cuotas extra… ${Math.min(i, T.length)}/${T.length}`; const el = document.getElementById("cpXMsg"); if (el) el.textContent = cpXMsg;
+    try { const res = await fetch(`https://api.the-odds-api.com/v4/sports/${r.l.odds}/events/${r.m.id}/odds/?apiKey=${key}&bookmakers=bet365&markets=${CP_XM}&oddsFormat=decimal`);
+      if (!res.ok) { fail = res.status === 401 ? "clave no válida o sin créditos (401)" : res.status === 429 ? "demasiadas peticiones (429), espera un minuto" : res.status === 422 ? "bet365 no admite estos mercados en esa liga (422)" : "error " + res.status; continue; }
+      const data = await res.json(); rem = res.headers.get("x-requests-remaining") || rem; used += +(res.headers.get("x-requests-last") || 0);
+      EXX[r.m.id] = data; try { localStorage.setItem("radar-ex-xm:" + r.m.id, JSON.stringify({ t: Date.now(), data })); } catch (e) { } ok++;
+    } catch (e) { fail = String(e.message || e); } } };
+  await Promise.all([work(), work(), work()]);
+  cpXBusy = false; cpMemo = null;
+  cpXMsg = `${ok ? "✓ " + ok + " partidos cargados" : "No se cargó ninguno"}${used ? " · gastó " + used + " créditos" : ""}${rem ? " · te quedan " + rem : ""}${fail ? " · se detuvo: " + fail : ""}. Si una casilla sigue en «–», bet365 no ofrece esa línea para ese partido.`;
+  renderCoupon();
+}
 function renderCoupon() {
   const el = document.getElementById("coupon-content"); if (!el) return;
   const day0 = new Date(); day0.setHours(0, 0, 0, 0);
@@ -7067,7 +7086,8 @@ function renderCoupon() {
   if (cp.page >= pages) cp.page = 0;
   document.getElementById("cpCount").innerHTML = `Mostrando <b>${rows.length}</b> partidos en <b>${leaguesN}</b> ligas<br><span style="font-size:11px;">(de un total de ${base.length} partidos · <b style="color:#1EC8A5;">B</b> = cuota justa estimada, debajo la cuota de la casa y su % de valor)</span>`;
   if (!rows.length) { el.innerHTML = '<div class="muted" style="padding:20px; text-align:center;">Ningún partido con estos filtros.</div>'; document.getElementById("cpPages").innerHTML = ""; return; }
-  const vis = rows.slice(cp.page * CP_PAGE, (cp.page + 1) * CP_PAGE), nc = vis[0].cells.length;
+  const vis = rows.slice(cp.page * CP_PAGE, (cp.page + 1) * CP_PAGE), nc = vis[0].cells.length; cpVisNow = vis;
+  { const T = cpXTargets(), c = document.getElementById("cpCount"); if (c) c.insertAdjacentHTML("beforeend", `<div style="margin-top:8px;">${T.length ? `<button class="small" ${cpXBusy ? "disabled" : ""} onclick="cpXLoad()" title="Pide a The Odds API las líneas 0.5 / 1.5 y la 1ª parte de bet365">💰 Cargar líneas 0.5 / 1.5 / 1ª parte de esta página (${T.length * 2} créditos)</button>` : ""} <span id="cpXMsg" class="muted" style="font-size:11px;">${scEsc(cpXMsg)}</span></div>`); }
   let day = "", html = `<table class="cptable"><thead><tr><th class="c-m">Liga · Hora · Partido</th>${vis[0].cells.map(c => `<th title="${CP_LABF[c.lab] || c.lab}"><span class="thp">${CP_LAB[c.lab] || c.lab}<i onclick="cpColOff('${c.lab}')" title="Quitar columna">✕</i></span></th>`).join("")}${cp.stat.g ? `<th title="Media de goles por partido de cada equipo (L local, V visitante, T total)"><span class="thp">Goles prom.<i onclick="cpStatOff('g')">✕</i></span></th>` : ""}${cp.stat.r ? `<th title="G = partidos ganados seguidos, I = partidos sin perder seguidos"><span class="thp">Rachas<i onclick="cpStatOff('r')">✕</i></span></th>` : ""}${cp.stat.t ? `<th title="% de los últimos partidos de cada equipo (media de los dos) en que se cumplió cada mercado"><span class="thp">Tendencias %<i onclick="cpStatOff('t')">✕</i></span></th>` : ""}</tr></thead><tbody>`;
   vis.forEach(r => {
     const d = new Date(r.m.commence_time), dk = d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
