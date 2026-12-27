@@ -748,6 +748,16 @@
 @keyframes lwSpin { 0% { transform: scale(.2) rotate(-360deg); } 70% { transform: scale(1.35) rotate(15deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes lwShine { to { transform: translateX(120%); } }
 @keyframes lwConf { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+
+.pj-tabs { display: flex; gap: 8px; margin: 4px 0 12px; } .pj-tab { border: 1px solid var(--line, #2B3340); background: transparent; color: inherit; border-radius: 999px; padding: 8px 18px; font-weight: 700; cursor: pointer; } .pj-tab.on { background: #3ECF8E; color: #04140C; border-color: #3ECF8E; }
+.pj-flt { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; } .pj-flt label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; opacity: .85; } .pj-flt select { padding: 8px; border-radius: 10px; }
+.pj-mk { display: flex; gap: 4px; overflow-x: auto; margin: 6px 0 10px; padding-bottom: 4px; } .pj-mk button { flex: none; background: transparent; border: 0; color: inherit; opacity: .6; padding: 8px 10px; font-weight: 700; border-bottom: 3px solid transparent; cursor: pointer; } .pj-mk button.on { opacity: 1; border-color: #3ECF8E; }
+.pj-reg { width: 100%; border-collapse: collapse; font-size: 13px; } .pj-reg th { font-size: 10.5px; opacity: .6; font-weight: 600; padding: 6px 4px; text-align: center; } .pj-reg td { padding: 7px 4px; text-align: center; border-top: 1px solid rgba(128,128,128,.14); } .pj-reg td.l, .pj-reg th.l { text-align: left; } .pj-reg .sel { background: rgba(62,207,142,.08); font-weight: 800; }
+.pj-chip { display: inline-block; min-width: 46px; padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 12px; color: #fff; } .pj-chip.V { background: #1F9D61; } .pj-chip.D { background: #D6454A; } .pj-chip.E { background: #5C6675; }
+.pj-hm { width: 100%; border-collapse: separate; border-spacing: 6px; } .pj-hm th { font-size: 11px; opacity: .7; font-weight: 600; } .pj-hm td { text-align: center; border-radius: 10px; padding: 9px 4px; font-weight: 800; cursor: default; } .pj-hm td small { display: block; font-weight: 500; font-size: 10px; opacity: .7; } .pj-hm td.ln { background: rgba(128,128,128,.14); cursor: pointer; font-size: 14px; } .pj-hm tr.cur td { outline: 2px solid #E5A93D; outline-offset: -2px; }
+.pj-g4 { background: #1D5C3D; color: #D7FBE6; } .pj-g3 { background: #1B3F31; color: #BDF0D4; } .pj-n { background: #1D2430; } .pj-r3 { background: #4A2227; color: #F6C7C9; } .pj-r4 { background: #6E2A2F; color: #FFD9DB; }
+.pj-card { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid rgba(128,128,128,.2); border-radius: 14px; cursor: pointer; } .pj-card:hover { border-color: #3ECF8E; } .pj-card img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; background: #222; }
+.pj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -771,6 +781,7 @@
       <button class="side-btn" data-v="jorn" onclick="switchView('jorn')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg> Medias de la jornada</button>
 
       <div class="sidebar-section">Analizar</div>
+      <button class="side-btn" data-v="pj" onclick="switchView('pj')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg> Buscar jugador</button>
       <button class="side-btn" data-v="ligas" onclick="switchView('ligas')"><svg class="icon" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg> Ligas</button>
       <button class="side-btn" data-v="tteam" onclick="switchView('tteam')"><svg class="icon" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg> Equipos y rachas</button>
       <button class="side-btn" data-v="plstats" onclick="switchView('plstats')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg> Jugadores</button>
@@ -1674,6 +1685,14 @@
     </div>
   </div>
 
+  <div id="view-pj" class="view vs-view">
+    <div class="pl-wrap">
+      <div class="sc-tabs" id="pjSport" style="margin-bottom:10px;"><button class="sc-tab on" data-s="nba" onclick="pjSport('nba')">🏀 NBA</button><button class="sc-tab" data-s="soccer" onclick="pjSport('soccer')">⚽ Fútbol</button></div>
+      <div id="pjList"></div>
+      <div id="pjBox"></div>
+    </div>
+  </div>
+
   <div id="view-jorn" class="view vs-view">
     <div class="pl-wrap">
       <div style="margin:0 0 8px;"><button class="small ghost" onclick="switchView('scores')">← Marcadores</button></div>
@@ -1872,7 +1891,7 @@ function helpHtml(k) { return HELP[k] ? `<details class="help"><summary>ⓘ Cóm
 HELP.picks = "<b>Qué es:</b> una lista de selecciones del día con probabilidad alta, calculada solo con estadística, sin IA.<ul><li><b>Cómo se calcula:</b> mezcla el historial reciente de los dos equipos (tus CSV importados) con la probabilidad que sale de las cuotas de Bet365 sin el margen de la casa.</li><li><b>Fiabilidad:</b> Alta si las dos fuentes coinciden y hay muestra suficiente. Baja si solo hay una fuente o discrepan.</li><li><b>Jugadores y porteros:</b> son los mercados de Bet365 cuya probabilidad implícita llega al mínimo. Es lo que cree el mercado, no una estadística propia del jugador.</li><li><b>Importante:</b> una probabilidad alta no es una apuesta segura y suele venir con cuotas bajas. Mira el valor: si es negativo, la cuota no compensa. Es información, no una recomendación.</li></ul>";
 function helpInit() { document.querySelectorAll("[data-help]").forEach(e => { if (!e.dataset.done) { e.innerHTML = helpHtml(e.dataset.help); e.dataset.done = "1"; } }); }
 helpInit();
-const VIEW_TITLES = { picks:"Selección del día", bets:"Mis apuestas", habit:"Mi rutina", ai:"Ideas de la IA", vsmatch:"Partido", plstats:"Estadísticas de jugadores", jorn:"Radar de la jornada", ligas:"Ligas", tteam:"Rachas de equipos", vsteam:"Equipo", vsplayer:"Jugador", pstreak:"Tendencias de jugadores", refs:"Árbitros", cardsw:"Jugadores apercibidos", players:"Jugadores (props)", home:"Inicio", partidos:"Partidos y valor", coupon:"Pregame", daydash:"Dashboard del día", trends:"Tendencias de equipos", alarms:"Alarmas", profile:"Perfil", explore:"Explorar mercados", live:"En vivo", lineups:"Formaciones", historial:"Historial y CLV", stats:"Backtesting", arbitrage:"Arbitraje", calendar:"Calendario favoritos", widgets:"Estadísticas de liga" };
+const VIEW_TITLES = { pj:"Jugadores", picks:"Selección del día", bets:"Mis apuestas", habit:"Mi rutina", ai:"Ideas de la IA", vsmatch:"Partido", plstats:"Estadísticas de jugadores", jorn:"Radar de la jornada", ligas:"Ligas", tteam:"Rachas de equipos", vsteam:"Equipo", vsplayer:"Jugador", pstreak:"Tendencias de jugadores", refs:"Árbitros", cardsw:"Jugadores apercibidos", players:"Jugadores (props)", home:"Inicio", partidos:"Partidos y valor", coupon:"Pregame", daydash:"Dashboard del día", trends:"Tendencias de equipos", alarms:"Alarmas", profile:"Perfil", explore:"Explorar mercados", live:"En vivo", lineups:"Formaciones", historial:"Historial y CLV", stats:"Backtesting", arbitrage:"Arbitraje", calendar:"Calendario favoritos", widgets:"Estadísticas de liga" };
 function sideFilter(q) {
   q = String(q || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); const nav = document.querySelector(".sidebar-nav"); if (!nav) return; let sec = null, any = false;
   [...nav.children].forEach(el => { if (el.classList.contains("sidebar-section")) { if (sec) sec.style.display = any || !q ? "" : "none"; sec = el; any = false; return; }
@@ -5022,7 +5041,7 @@ function vsSquad() {
 /* --- jugador --- */
 const VS_PROWS = [["__s", "Titular"], ["__p", "Posición"], ["totalShots", "Tiros totales"], ["shotsOnTarget", "Tiros a puerta"], ["foulsCommitted", "Faltas cometidas"], ["foulsSuffered", "Faltas recibidas"], ["yellowCards", "Tarjetas amarillas"], ["redCards", "Tarjetas rojas"], ["totalGoals", "Goles"], ["goalAssists", "Asistencias"], ["saves", "Paradas"], ["offsides", "Fueras de juego"]];
 async function vsPlayer(slug, tid, pid) {
-  vsRemember(); vsP = { slug, tid: String(tid), pid: String(pid), lim: 10, loc: "all", start: false, ids: [], tab: "chart", mk: "", line: null, side: "over" }; switchView("vsplayer");
+  pjReset(); vsRemember(); vsP = { slug, tid: String(tid), pid: String(pid), lim: 10, loc: "all", start: false, ids: [], tab: "chart", mk: "", line: null, side: "over" }; switchView("vsplayer");
   const box = document.getElementById("vsPlayerBox"); box.innerHTML = `<div class="muted" style="padding:40px; text-align:center;" id="vsPMsg">Cargando jugador…</div>`;
   try { const sc = await espnGet(`${slug}/teams/${tid}/schedule`); vsP.ids = (sc.events || []).filter(vsDone).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 30).map(e => String(e.id)); vsP.team = (sc.team && (sc.team.displayName || sc.team.name)) || "";
     await vsEnsure(slug, vsP.ids, document.getElementById("vsPMsg"), true); vsPlayerDraw(); } catch (e) { box.innerHTML = `<div class="muted" style="padding:40px; text-align:center;">Error: ${e.message}</div>`; }
@@ -5032,7 +5051,7 @@ function vsPLim(d) { vsP.lim = Math.max(3, Math.min(30, vsP.lim + d)); vsPlayerD
 function vsPlayerDraw() {
   const box = document.getElementById("vsPlayerBox"), P = vsP; let name = "", pos = "";
   let rows = []; P.ids.map(id => prCache.get(P.slug + "|" + id)).filter(m => m && m.v === 2 && m.c).forEach(m => { const x = m.pl.find(y => y.i === P.pid); if (!x) return; if (!name) { name = x.n; pos = x.p; } const me = m.c.find(y => y.id === x.t), op = m.c.find(y => y.id !== x.t); if (!me || !op) return; rows.push({ m, x, me, op }); });
-  if (P.loc !== "all") rows = rows.filter(r => P.loc === "home" ? r.me.h : !r.me.h); if (P.start) rows = rows.filter(r => r.x.s); rows = rows.slice(0, P.lim);
+  if (P.loc !== "all") rows = rows.filter(r => P.loc === "home" ? r.me.h : !r.me.h); if (P.start) rows = rows.filter(r => r.x.s); const __all = rows.slice(); rows = rows.slice(0, P.lim);
   const get = (r, k) => k === "__s" ? r.x.s : k === "__p" ? r.x.p : (r.x.k[k] || 0), tot = k => rows.reduce((a, r) => a + get(r, k), 0), f = v => Math.round(v * 100) / 100;
   box.innerHTML = `<a class="vs-back" onclick="vsBack()">← Volver</a><div class="vs-head">${vsPh(P.pid, "big round")}<div><h2>${name || "Jugador"}</h2><div style="display:flex; gap:8px; align-items:center; margin-top:8px;">${pos ? `<span class="vs-tag" style="background:var(--v-card);">${pos}</span>` : ""}<a class="vs-a" style="display:flex; gap:6px; align-items:center; font-weight:700;" onclick="vsTeam('${P.slug}','${P.tid}')">${vsLg(P.tid)}${P.team}</a></div></div></div>
     <div class="vs-tabs"><span class="${P.tab === "chart" ? "on" : ""}" onclick="vsPSet('tab','chart')" style="cursor:pointer;">Gráfico</span><span class="${P.tab === "chart" ? "" : "on"}" onclick="vsPSet('tab','table')" style="cursor:pointer;">Tabla por partido</span></div>
@@ -5041,7 +5060,7 @@ function vsPlayerDraw() {
       <div class="vs-tw"><table class="vs-t"><tr><th class="l">ESTADÍSTICAS POR PARTIDO</th><th>TOTAL</th><th>MEDIA</th>${rows.map(r => `<th>${vsLg(r.op.id)}<div class="d">${vsFmtD(r.m.d)}</div><span class="sc ${r.me.s > r.op.s ? "w" : r.me.s < r.op.s ? "lo" : "dr"}">${r.me.s}-${r.op.s}</span></th>`).join("")}</tr>
       ${VS_PROWS.map(([k, t]) => k === "__p" ? `<tr><td class="l">${t}</td><td class="m">–</td><td class="m">–</td>${rows.map(r => `<td>${r.x.p || "–"}</td>`).join("")}</tr>` : k === "__s" ? `<tr><td class="l">${t}</td><td class="m">${tot("__s")}</td><td class="m">${Math.round(tot("__s") / rows.length * 100)}%</td>${rows.map(r => `<td>${r.x.s ? "✓" : "✗"}</td>`).join("")}</tr>` : `<tr><td class="l">${t}</td><td class="m">${f(tot(k))}</td><td class="m">${f(tot(k) / rows.length)}</td>${rows.map(r => { const v = get(r, k); return `<td class="${v > 0 ? "g" : "z"}">${v}</td>`; }).join("")}</tr>`).join("")}</table></div>
       <div class="muted" style="font-size:11px; margin:8px 24px;">ESPN no da los minutos jugados, así que no hay P90; solo total y media por partido.</div>` : `<div class="muted" style="padding:30px; text-align:center;">No hay partidos de este jugador con estadísticas.</div>`}`;
-  if (P.tab === "chart") vsPChart(box, rows, pos);
+  vsPjFoot(box, __all, pos);
 }
 
 /* ===== Gráfico de jugador: barras por partido con línea ajustable ===== */
@@ -8061,6 +8080,121 @@ async function lwStatCheck(e, legs) {
 }
 function lwStart() { lwChipDraw(); if (LW.timer) return; LW.timer = setInterval(lwPoll, 45000); setTimeout(lwPoll, 3000); }
 document.addEventListener("DOMContentLoaded", () => setTimeout(lwStart, 5000)); setTimeout(lwChipDraw, 1500);
+
+/* ===== Jugadores: perfil unificado (Registro · Tabla · Gráfico) para NBA y fútbol ===== */
+const PJ = { tab: "chart", mk: "", line: null, side: "over", lim: 10, loc: "all", start: false, redraw: null, sport: "nba" };
+function pjReset(mk) { Object.assign(PJ, { tab: "chart", mk: mk || "", line: null, side: "over", lim: 10, loc: "all", start: false }); }
+function pjSet(k, v) { PJ[k] = v; if (k === "mk") PJ.line = null; if (PJ.redraw) PJ.redraw(); }
+function pjLineStep(d) { PJ.line = Math.max(0.5, Math.round(((PJ.line == null ? 0.5 : PJ.line) + d) * 2) / 2); PJ.redraw(); }
+function pjPick(l) { PJ.line = l; PJ.tab = "chart"; PJ.redraw(); }
+const pjFmtD = d => { try { return new Date(d).toLocaleDateString("es-ES", { day: "2-digit", month: "short" }).replace(".", "").toUpperCase(); } catch (e) { return ""; } };
+function pjDraw(cfg) {
+  const P = PJ; if (!P.mk) P.mk = cfg.defMk;
+  const all = cfg.rows.filter(r => (P.loc === "all" || (P.loc === "home") === r.home) && (!P.start || r.start)), win = all.slice(0, P.lim), vals = win.map(r => r.v[P.mk] || 0), n = win.length;
+  const avg = n ? vals.reduce((a, b) => a + b, 0) / n : 0; if (P.line == null) P.line = Math.max(0.5, Math.floor(avg) + 0.5);
+  const L = P.line, ok = v => P.side === "over" ? v > L : v < L, hit = vals.filter(ok).length, pct = n ? Math.round(hit / n * 100) : 0, ov = vals.filter(v => v > L).length;
+  const tabs = `<div class="pj-tabs">${[["reg", "Registro"], ["tab", "Tabla"], ["chart", "Gráfico"]].map(([k, t]) => `<button class="pj-tab ${P.tab === k ? "on" : ""}" onclick="pjSet('tab','${k}')">${t}</button>`).join("")}</div>`;
+  const flt = `<div class="pj-flt"><label>Periodo<select onchange="pjSet('lim',+this.value)">${[5, 10, 15, 20, 30].map(x => `<option value="${x}" ${x === P.lim ? "selected" : ""}>Últimos ${x}</option>`).join("")}</select></label>
+    <label>Sede<select onchange="pjSet('loc',this.value)"><option value="all" ${P.loc === "all" ? "selected" : ""}>Local y visita</option><option value="home" ${P.loc === "home" ? "selected" : ""}>Solo local</option><option value="away" ${P.loc === "away" ? "selected" : ""}>Solo visita</option></select></label>
+    ${cfg.nostart ? "" : `<label>Titularidad<select onchange="pjSet('start',this.value==='1')"><option value="0" ${!P.start ? "selected" : ""}>Todos</option><option value="1" ${P.start ? "selected" : ""}>Solo titular</option></select></label>`}
+    <label>Lado<div class="seg"><button class="seg-b ${P.side === "over" ? "active" : ""}" onclick="pjSet('side','over')">Over ${n ? Math.round(ov / n * 100) : 0}%</button><button class="seg-b ${P.side === "under" ? "active" : ""}" onclick="pjSet('side','under')">Under ${n ? 100 - Math.round(ov / n * 100) : 0}%</button></div></label></div>`;
+  const mkb = `<div class="pj-mk">${cfg.mks.map(([k, t]) => `<button class="${k === P.mk ? "on" : ""}" onclick="pjSet('mk','${k}')">${t}</button>`).join("")}</div>`;
+  const minAvg = cfg.hasMin && n ? Math.round(win.reduce((a, r) => a + (r.min || 0), 0) / n) : null;
+  const sum = `<div class="vs-sum"><span>Prom.<b>${avg.toFixed(1)}</b></span><span>Acierto<b style="color:${pct >= 70 ? "#3ECF8E" : pct >= 50 ? "#E5A93D" : "#E5484D"}">${pct}% (${hit}/${n})</b></span>${minAvg != null ? `<span>Min. prom.<b>${minAvg}</b></span>` : ""}<span>Línea<b>${L}</b></span></div>`;
+  let body = "";
+  if (!all.length) body = `<div class="muted" style="padding:24px; text-align:center;">Sin partidos con estos filtros.</div>`;
+  else if (P.tab === "reg") {
+    const cols = cfg.mks; body = `<div style="overflow-x:auto;"><table class="pj-reg"><tr><th class="l">Partido</th><th>Res.</th>${cfg.hasMin ? "<th>Min</th>" : ""}${cols.map(([k, t, sh]) => `<th class="${k === P.mk ? "sel" : ""}">${sh || t}</th>`).join("")}</tr>
+      ${all.slice(0, Math.max(P.lim, 10)).map(r => `<tr><td class="l"><span style="display:inline-flex; gap:6px; align-items:center;">${r.logo || ""}<span>${r.home ? "vs" : "@"} ${r.opp}<br><small class="muted">${pjFmtD(r.d)}</small></span></span></td><td><span class="pj-chip ${r.res}">${r.sc}</span></td>${cfg.hasMin ? `<td>${r.min != null ? Math.round(r.min) + "'" : "–"}</td>` : ""}${cols.map(([k]) => { const v = r.v[k] || 0, sel = k === P.mk; return `<td class="${sel ? "sel" : ""}" ${sel ? `style="color:${ok(v) ? "#3ECF8E" : "#E5484D"}"` : ""}>${Math.round(v * 10) / 10}</td>`; }).join("")}</tr>`).join("")}</table></div>`;
+  } else if (P.tab === "tab") {
+    const mx = Math.max(1, ...all.map(r => r.v[P.mk] || 0)), avgA = all.reduce((a, r) => a + (r.v[P.mk] || 0), 0) / all.length; let lines;
+    if (cfg.kind === "soccer") lines = Array.from({ length: Math.min(9, Math.floor(mx) + 2) }, (_, i) => i + 0.5);
+    else { const st = avgA < 12 ? 1 : avgA < 30 ? 2 : 3, c = Math.floor(avgA) + 0.5; lines = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => c + i * st).filter(x => x > 0); }
+    const wins = [["L5", 5], ["L10", 10], ["L20", 20], ["Temp.", 999]], cls = p => p >= 80 ? "pj-g4" : p >= 60 ? "pj-g3" : p >= 40 ? "pj-n" : p >= 20 ? "pj-r3" : "pj-r4";
+    body = `<table class="pj-hm"><tr><th>${P.side === "over" ? "Más de" : "Menos de"}</th>${wins.map(([t, w]) => `<th>${t}<br><small>${Math.min(w, all.length)} PJ</small></th>`).join("")}</tr>
+      ${lines.map(ln => `<tr class="${ln === L ? "cur" : ""}" onclick="pjPick(${ln})"><td class="ln">${ln}</td>${wins.map(([t, w]) => { const sl = all.slice(0, w), h = sl.filter(r => P.side === "over" ? (r.v[P.mk] || 0) > ln : (r.v[P.mk] || 0) < ln).length, pc = sl.length ? Math.round(h / sl.length * 100) : 0; return `<td class="${cls(pc)}">${pc}%<small>${h}/${sl.length}</small></td>`; }).join("")}</tr>`).join("")}</table>
+      <div class="muted" style="font-size:11px; text-align:center; margin-top:6px;">${(cfg.mks.find(x => x[0] === P.mk) || [])[1] || ""} · toca una fila para usar esa línea en el gráfico</div>`;
+  } else {
+    const ser = win.slice().reverse(), W = Math.max(320, n * 46 + 50), H = 190, top = 24, bot = 46, mx = Math.max(L + 1, ...vals, 1), y = v => top + (H - top - bot) * (1 - v / mx), step = (W - 40) / Math.max(n, 1), bw = Math.min(30, step - 8);
+    const bars = ser.map((r, i) => { const v = r.v[P.mk] || 0, cx = 30 + i * step + step / 2, good = ok(v), h = Math.max(2, y(0) - y(v)), vv = Math.round(v * 10) / 10;
+      return `<rect x="${cx - bw / 2}" y="${y(v)}" width="${bw}" height="${h}" rx="4" fill="${good ? "#3ECF8E" : "#E5484D"}" opacity="${r.start === false ? .6 : 1}"/><text x="${cx}" y="${y(v) - 5}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${vv}</text><text x="${cx}" y="${H - 28}" text-anchor="middle" font-size="9.5" fill="#8A94A3">${pjFmtD(r.d)}</text><text x="${cx}" y="${H - 15}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${r.res === "V" ? "#3ECF8E" : r.res === "D" ? "#E5484D" : "#8A94A3"}">${r.res} ${r.sc}</text><text x="${cx}" y="${H - 3}" text-anchor="middle" font-size="9" fill="#8A94A3">${r.home ? "casa" : "fuera"}${r.start === false ? " · sup." : ""}</text>`; }).join("");
+    body = `<div style="display:flex; gap:10px; align-items:center; margin:4px 0 8px;"><span>Línea</span><div class="stp"><button onclick="pjLineStep(-1)">−</button><b>${L}</b><button onclick="pjLineStep(1)">+</button></div></div><div style="overflow-x:auto;"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:none;"><line x1="24" x2="${W - 6}" y1="${y(L)}" y2="${y(L)}" stroke="#E5A93D" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W - 8}" y="${y(L) - 4}" text-anchor="end" font-size="10.5" font-weight="700" fill="#E5A93D">línea ${L}</text><line x1="24" x2="${W - 6}" y1="${y(0)}" y2="${y(0)}" stroke="#2B3340"/>${bars}</svg></div>`;
+  }
+  cfg.host.innerHTML = tabs + flt + mkb + sum + `<div class="vs-tw" style="padding:10px 12px;">${body}</div>` + (cfg.note ? `<div class="muted" style="font-size:11px; margin:8px 4px;">${cfg.note}</div>` : "");
+}
+/* --- Fútbol: engancha el perfil existente --- */
+const PJ_FMK = [["totalShots", "Remates", "Rem"], ["shotsOnTarget", "A puerta", "RaP"], ["foulsCommitted", "Faltas", "Fal"], ["foulsSuffered", "Faltas recibidas", "FRe"], ["totalGoals", "Goles", "Gol"], ["goalAssists", "Asistencias", "Asi"], ["__ga", "G+A", "G+A"], ["yellowCards", "Amarillas", "Ama"], ["saves", "Paradas", "Par"], ["offsides", "Fuera de juego", "FJ"]];
+function vsPjFoot(box, all, pos) {
+  box.querySelectorAll(".vs-flt,.vs-sum,.vs-tw,.vs-tabs").forEach(e => e.remove()); box.querySelectorAll(":scope > .muted").forEach(e => e.remove());
+  const rows = all.map(r => ({ d: r.m.d, opp: r.op.n, logo: vsLg(r.op.id), home: !!r.me.h, res: r.me.s > r.op.s ? "V" : r.me.s < r.op.s ? "D" : "E", sc: `${r.me.s}-${r.op.s}`, start: !!r.x.s, v: Object.assign({}, r.x.k, { __ga: (r.x.k.totalGoals || 0) + (r.x.k.goalAssists || 0) }) }));
+  const host = document.createElement("div"); host.id = "pjHost"; box.appendChild(host); PJ.redraw = () => vsPlayerDraw();
+  pjDraw({ host, rows, mks: PJ_FMK.map(x => [x[0], x[1], x[2]]), defMk: /^(GK|G|POR)$/i.test(pos || "") ? "saves" : "totalShots", kind: "soccer", note: "ESPN no da los minutos jugados, así que no hay P90. Las barras claras indican partido de suplente." });
+}
+/* --- NBA --- */
+const PJ_NMK = [["PTS", "Puntos", "PTS"], ["REB", "Rebotes", "REB"], ["AST", "Asistencias", "AST"], ["3PM", "Triples", "3PM"], ["STL", "Robos", "STL"], ["BLK", "Tapones", "BLK"], ["PRA", "Pts+Reb+Ast", "PRA"], ["PR", "Pts+Reb", "PR"], ["PA", "Pts+Ast", "PA"], ["RA", "Reb+Ast", "RA"]];
+async function nbIndex() {
+  try { const c = JSON.parse(localStorage.getItem("radar-nb-idx") || "null"); if (c && Date.now() - c.t < 864e5 && c.v.length > 100) return c.v; } catch (e) { }
+  const j = await scGet(SC_BASE + "basketball/nba/teams"), tms = (((j.sports || [{}])[0].leagues || [{}])[0].teams || []).map(x => x.team), out = [];
+  await scPool(tms, 6, async t => { const r = await scGet(SC_BASE + `basketball/nba/teams/${t.id}/roster`); (r.athletes || []).flatMap(x => x.items ? x.items : [x]).forEach(p => { if (p && p.id) out.push({ id: String(p.id), n: p.displayName || p.fullName || "", t: t.displayName, ab: t.abbreviation, pos: (p.position && p.position.abbreviation) || "", logo: (t.logos && t.logos[0] && t.logos[0].href) || "" }); }); });
+  try { localStorage.setItem("radar-nb-idx", JSON.stringify({ t: Date.now(), v: out })); } catch (e) { } return out;
+}
+async function nbLogFull(pid) {
+  const key = "radar-nb-gl:" + pid; try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && Date.now() - c.t < 3 * 36e5) return c.v; } catch (e) { }
+  const j = await scGet(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${pid}/gamelog`), lb = j.labels || [], ix = k => lb.indexOf(k), ev = j.events || {}, seen = {}, rows = [];
+  const iv = { MIN: ix("MIN"), PTS: ix("PTS"), REB: ix("REB"), AST: ix("AST"), STL: ix("STL"), BLK: ix("BLK"), TP: lb.findIndex(l => /^3PT$|^3PM$/.test(l)) };
+  (j.seasonTypes || []).forEach(st => (st.categories || []).forEach(ct => (ct.events || []).forEach(x => { if (seen[x.eventId]) return; seen[x.eventId] = 1; const s = x.stats || [], n = (i, d) => { const v = i < 0 ? NaN : parseFloat(String(s[i]).split("-")[0]); return isNaN(v) ? d : v; }, e = ev[x.eventId] || {};
+    const m = n(iv.MIN, 0); if (!(m > 0)) return; const pts = n(iv.PTS, 0), reb = n(iv.REB, 0), ast = n(iv.AST, 0), res = e.gameResult === "W" ? "V" : e.gameResult === "L" ? "D" : "E";
+    rows.push({ d: e.gameDate || "", opp: (e.opponent && (e.opponent.abbreviation || e.opponent.displayName)) || "", logo: e.opponent && e.opponent.logo ? `<img class="vs-lg" src="${e.opponent.logo}" loading="lazy" onerror="this.style.visibility='hidden'" />` : "", home: e.atVs !== "@", res, sc: e.score || "", min: m, v: { PTS: pts, REB: reb, AST: ast, STL: n(iv.STL, 0), BLK: n(iv.BLK, 0), "3PM": n(iv.TP, 0), PRA: pts + reb + ast, PR: pts + reb, PA: pts + ast, RA: reb + ast } }); })));
+  rows.sort((a, b) => String(b.d).localeCompare(String(a.d))); const v = rows.slice(0, 40); try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), v })); } catch (e) { } return v;
+}
+let NBP = null;
+async function nbPlayer(id, mk) {
+  id = String(id); switchView("pj"); document.getElementById("pjList").style.display = "none"; const box = document.getElementById("pjBox"); box.innerHTML = `<div class="muted" style="padding:40px; text-align:center;">Cargando jugador…</div>`;
+  PJ.sport = "nba"; document.querySelectorAll("#pjSport .sc-tab").forEach(b => b.classList.toggle("on", b.dataset.s === "nba"));
+  try { let idx = []; try { idx = await nbIndex(); } catch (e) { } const info = idx.find(x => x.id === id) || { id, n: "Jugador", t: "", pos: "" }, rows = await nbLogFull(id); NBP = { info, rows }; pjReset(mk || "PTS"); PJ.redraw = nbDraw; nbDraw(); }
+  catch (e) { box.innerHTML = `<div class="muted" style="padding:40px; text-align:center;">No pude cargar el jugador: ${e.message || e}</div>`; }
+}
+function nbDraw() {
+  const box = document.getElementById("pjBox"), { info, rows } = NBP; const keep = document.getElementById("pjHost");
+  if (!document.getElementById("nbHead")) box.innerHTML = `<a class="vs-back" onclick="pjBack()">← Jugadores</a><div id="nbHead" class="vs-head"><img class="vs-ph big round" src="https://a.espncdn.com/i/headshots/nba/players/full/${info.id}.png" onerror="this.style.visibility='hidden'" referrerpolicy="no-referrer"><div><h2>${info.n}</h2><div class="muted" style="margin-top:6px;">${info.pos ? `<span class="vs-tag">${info.pos}</span> ` : ""}${info.t}</div></div></div><div id="pjHost"></div>`;
+  pjDraw({ host: document.getElementById("pjHost"), rows, mks: PJ_NMK, defMk: "PTS", kind: "nba", nostart: true, hasMin: true, note: rows.length ? `Temporada actual · ${rows.length} partidos con minutos. Datos de ESPN.` : "ESPN no devuelve partidos de este jugador." });
+}
+function pjBack() { document.getElementById("pjBox").innerHTML = ""; document.getElementById("pjList").style.display = ""; }
+/* --- Buscador de jugadores --- */
+async function pjSport(sp) {
+  PJ.sport = sp; document.querySelectorAll("#pjSport .sc-tab").forEach(b => b.classList.toggle("on", b.dataset.s === sp)); document.getElementById("pjBox").innerHTML = ""; const L = document.getElementById("pjList"); L.style.display = "";
+  if (sp === "nba") {
+    L.innerHTML = `<div style="display:flex; gap:8px; flex-wrap:wrap;"><input id="pjQ" class="sc-q" type="search" placeholder="🔍 Jugador de la NBA…" oninput="pjNbRender()" autocomplete="off" style="flex:1; min-width:200px;"><select id="pjTeam" onchange="pjNbRender()"><option value="">Todos los equipos</option></select></div><div id="pjMsg" class="muted" style="font-size:12px; margin:8px 0;">Cargando jugadores de la NBA…</div><div id="pjRes" class="pj-grid"></div>`;
+    try { const idx = await nbIndex(); window.__nbIdx = idx; const ts = [...new Set(idx.map(x => x.t))].sort(); document.getElementById("pjTeam").innerHTML = `<option value="">Todos los equipos</option>` + ts.map(t => `<option>${t}</option>`).join(""); document.getElementById("pjMsg").textContent = `${idx.length} jugadores. Escribe un nombre o elige un equipo.`; pjNbRender(); }
+    catch (e) { document.getElementById("pjMsg").textContent = "No pude cargar la lista de la NBA: " + (e.message || e); }
+  } else {
+    try { prInit(); } catch (e) { }
+    L.innerHTML = `<div style="display:flex; gap:8px; flex-wrap:wrap;"><select id="pjLg" onchange="pjFbTeams()" style="flex:1; min-width:200px;">${document.getElementById("plLeague") ? document.getElementById("plLeague").innerHTML : ""}</select><select id="pjTm" onchange="pjFbRoster()" style="flex:1; min-width:200px;"><option value="">Elige equipo…</option></select></div><input id="pjQ" class="sc-q" type="search" placeholder="🔍 Filtrar jugador…" oninput="pjFbRender()" style="margin-top:8px; width:100%;"><div id="pjMsg" class="muted" style="font-size:12px; margin:8px 0;">Elige liga y equipo.</div><div id="pjRes" class="pj-grid"></div>`; pjFbTeams();
+  }
+}
+function pjNbRender() {
+  const q = (document.getElementById("pjQ").value || "").trim().toLowerCase(), t = document.getElementById("pjTeam").value, idx = window.__nbIdx || [];
+  const l = idx.filter(x => (!t || x.t === t) && (!q || x.n.toLowerCase().includes(q))).slice(0, 80);
+  document.getElementById("pjRes").innerHTML = l.map(x => `<div class="pj-card" onclick="nbPlayer('${x.id}')"><img src="https://a.espncdn.com/i/headshots/nba/players/full/${x.id}.png" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${x.n}</b><div class="muted" style="font-size:12px;">${x.pos} · ${x.t}</div></div></div>`).join("") || `<div class="muted">Ningún jugador coincide.</div>`;
+}
+let PJFB = { teams: [], players: [] };
+async function pjFbTeams() {
+  const slug = document.getElementById("pjLg").value, sel = document.getElementById("pjTm"), m = document.getElementById("pjMsg"); sel.innerHTML = `<option value="">Cargando…</option>`; document.getElementById("pjRes").innerHTML = "";
+  try { const j = await scGet(SC_BASE + `soccer/${slug}/teams`), ts = (((j.sports || [{}])[0].leagues || [{}])[0].teams || []).map(x => x.team).sort((a, b) => a.displayName.localeCompare(b.displayName)); PJFB.teams = ts; sel.innerHTML = `<option value="">Elige equipo…</option>` + ts.map(t => `<option value="${t.id}">${t.displayName}</option>`).join(""); m.textContent = `${ts.length} equipos.`; }
+  catch (e) { sel.innerHTML = `<option value="">—</option>`; m.textContent = "No pude cargar los equipos: " + (e.message || e); }
+}
+async function pjFbRoster() {
+  const slug = document.getElementById("pjLg").value, tid = document.getElementById("pjTm").value, m = document.getElementById("pjMsg"); if (!tid) return; m.textContent = "Cargando plantilla…";
+  try { const j = await scGet(SC_BASE + `soccer/${slug}/teams/${tid}/roster`); PJFB.players = (j.athletes || []).flatMap(x => x.items ? x.items : [x]).filter(p => p && p.id).map(p => ({ id: String(p.id), n: p.displayName || p.fullName || "", pos: (p.position && p.position.abbreviation) || "", slug, tid: String(tid) })); m.textContent = `${PJFB.players.length} jugadores.`; pjFbRender(); }
+  catch (e) { m.textContent = "No pude cargar la plantilla: " + (e.message || e); }
+}
+function pjFbRender() {
+  const q = ((document.getElementById("pjQ") || {}).value || "").trim().toLowerCase(), l = PJFB.players.filter(x => !q || x.n.toLowerCase().includes(q));
+  document.getElementById("pjRes").innerHTML = l.map(x => `<div class="pj-card" onclick="pjFbOpen('${x.slug}','${x.tid}','${x.id}')"><div>${vsPh(x.id)}</div><div><b>${x.n}</b><div class="muted" style="font-size:12px;">${x.pos}</div></div></div>`).join("") || `<div class="muted">Sin jugadores.</div>`;
+}
+function pjFbOpen(slug, tid, pid) { vsPlayer(slug, tid, pid); }
+function pjShow() { if (!document.getElementById("pjList").innerHTML.trim() && !document.getElementById("pjBox").innerHTML.trim()) pjSport(PJ.sport || "nba"); }
+(function () { const sv = switchView; switchView = function (v) { sv.apply(this, arguments); if (v === "pj") { try { pjShow(); } catch (e) { console.warn(e); } } }; })();
 </script>
 </body>
 </html>
