@@ -5823,6 +5823,58 @@ function exMarkets() {
     htft: ["Descanso / Final", ["1", "X", "2"].flatMap(p => ["1", "X", "2"].map(f => mk(`${p} / ${f}`, (h, a, hh, ha) => r(hh, ha) === p && r(h, a) === f, 1)))],
   };
 }
+/* ===== Explorador: cuotas de la casa en todos los mercados que se puedan ===== */
+const EX_XM = "alternate_totals,alternate_spreads,team_totals,alternate_team_totals,totals_h1,h2h_h1,double_chance,btts";
+let EXX = {}, exXBusy = false, exCur = null, exXMsg = "";
+function exXGet(id) { if (EXX[id]) return EXX[id]; try { const c = JSON.parse(localStorage.getItem("radar-ex-xm:" + id) || "null"); if (c && Date.now() - c.t < 3 * 36e5) return (EXX[id] = c.data); } catch (e) { } return null; }
+/* copia del partido con las cuotas extra mezcladas (sin tocar el original, para no alterar otras pantallas) */
+function exBkMerged(m) {
+  const x = exXGet(m.id); if (!x) return m;
+  const bks = (m.bookmakers || []).map(b => ({ ...b, markets: (b.markets || []).map(k => ({ ...k, outcomes: (k.outcomes || []).slice() })) })), into = { alternate_totals: "totals", alternate_spreads: "spreads", alternate_team_totals: "team_totals" };
+  (x.bookmakers || []).forEach(b => { let t = bks.find(y => y.key === b.key); if (!t) { t = { key: b.key, title: b.title, markets: [] }; bks.push(t); }
+    (b.markets || []).forEach(mk => { const key = into[mk.key] || mk.key; let q = t.markets.find(z => z.key === key); if (!q) { q = { key, outcomes: [] }; t.markets.push(q); }
+      mk.outcomes.forEach(o => { if (!q.outcomes.some(z => z.name === o.name && z.point === o.point && (z.description || "") === (o.description || ""))) q.outcomes.push(o); }); }); });
+  return { ...m, bookmakers: bks };
+}
+function exBmRes(bks, m, k) {
+  if (!bks) return null; const L = m.l, hn = bks.home_team, an = bks.away_team, nz = s => msNorm(String(s || "")), same = (x, y) => { const p = nz(x), q = nz(y); return p && q && (p === q || p.includes(q) || q.includes(p)); };
+  const pick = (mk, test) => { const rows = (bks.bookmakers || []).map(b => { const q = b.markets.find(z => z.key === mk); if (!q) return null; const o = q.outcomes.find(test); return o ? { shown: b.key, price: o.price } : null; }).filter(Boolean); if (!rows.length) return null;
+    if (cp.book === "best") return rows.reduce((a, c) => c.price > a.price ? c : a); const pr = cp.book && cp.book !== "auto" ? rows.find(r => r.shown.includes(cp.book)) : null; return pr || rows.find(r => r.shown.includes("bet365")) || rows[0]; };
+  let g;
+  if (k === "1x2") {
+    if (L.startsWith("1 (")) return pick("h2h", o => o.name === hn); if (L.startsWith("X (")) return pick("h2h", o => /^draw$/i.test(o.name)); if (L.startsWith("2 (")) return pick("h2h", o => o.name === an);
+    if (/^(1X|X2|12)$/.test(L)) return pick("double_chance", o => { const n = nz(o.name), d = /draw|empate/.test(n) || /^x/.test(n) || /x$/.test(n), h = n.includes(nz(hn)) || /\bhome\b/.test(n) || n === "1x" || n === "12", a2 = n.includes(nz(an)) || /\baway\b/.test(n) || n === "x2" || n === "12"; return L === "1X" ? d && h && !a2 : L === "X2" ? d && a2 && !h : !d && h && a2; });
+  }
+  if (k === "goals" && (g = /^(Más|Menos) de ([\d.]+)$/.exec(L))) return pick("totals", o => o.name === (g[1] === "Más" ? "Over" : "Under") && Math.abs(o.point - +g[2]) < 1e-9);
+  if (k === "btts" && (L === "Sí" || L === "No")) return pick("btts", o => o.name === (L === "Sí" ? "Yes" : "No"));
+  if (k === "hcp" && (g = /^(Local|Visitante) ([+-][\d.]+)/.exec(L))) { const t = g[1] === "Local" ? hn : an; return pick("spreads", o => same(o.name, t) && Math.abs(o.point - +g[2]) < 1e-9); }
+  if (k === "team" && (g = /^(Local|Visitante) (más|menos) de ([\d.]+)/.exec(L))) { const t = g[1] === "Local" ? hn : an; return pick("team_totals", o => o.name === (g[2] === "más" ? "Over" : "Under") && same(o.description || "", t) && Math.abs(o.point - +g[3]) < 1e-9); }
+  if (k === "ht") {
+    if (L === "1 al descanso") return pick("h2h_h1", o => o.name === hn); if (L === "X al descanso") return pick("h2h_h1", o => /^draw$/i.test(o.name)); if (L === "2 al descanso") return pick("h2h_h1", o => o.name === an);
+    if ((g = /^(Más|Menos) de ([\d.]+) goles 1ª parte/.exec(L))) return pick("totals_h1", o => o.name === (g[1] === "Más" ? "Over" : "Under") && Math.abs(o.point - +g[2]) < 1e-9);
+  }
+  return null;
+}
+function exXBar() {
+  if (exMode !== "game") return ""; const c = exCur, id = c && c.m.id, has = id && exXGet(id);
+  if (!c) return `<div class="ex-pmh" style="font-size:12px; font-weight:400;">Elige un partido próximo para ver las cuotas de la casa.</div>`;
+  const nm = EX_XM.split(",").length, key = getOddsKey();
+  return `<div class="ex-card" style="padding:10px 14px; text-align:left;"><div style="font-size:13px;"><b>💰 Cuotas de la casa en más mercados</b> ${has ? "· cargadas ✓" : ""}</div>
+    <div class="muted" style="font-size:11px; margin:4px 0 8px;">Por defecto solo salen las cuotas básicas (1X2 y goles 2,5). Para ver más líneas de goles, hándicap, goles por equipo, 1ª parte y doble oportunidad hay que pedirlas a The Odds API, que las cobra por partido: <b>${nm} créditos con bet365 solo</b> o <b>${nm * 2} con todas las casas</b> (tienes 500 al mes).</div>
+    ${key ? `<button class="small" ${exXBusy ? "disabled" : ""} onclick="exXLoad(false)">Cargar con bet365 (${nm} créditos)</button> <button class="small ghost" ${exXBusy ? "disabled" : ""} onclick="exXLoad(true)">Todas las casas (${nm * 2})</button>` : `<span class="muted">Falta tu clave de The Odds API (arriba, en ajustes).</span>`}
+    ${exXMsg ? `<div class="muted" style="font-size:11px; margin-top:6px;">${exXMsg}</div>` : ""}</div>`;
+}
+async function exXLoad(all) {
+  const c = exCur; if (!c || exXBusy) return; exXBusy = true; exXMsg = "Cargando…"; renderExplore();
+  try {
+    const url = `https://api.the-odds-api.com/v4/sports/${c.l.odds}/events/${c.m.id}/odds/?apiKey=${getOddsKey()}&${all ? "regions=uk,eu" : "bookmakers=bet365"}&markets=${EX_XM}&oddsFormat=decimal`, res = await fetch(url);
+    if (!res.ok) throw new Error(res.status === 401 ? "clave no válida o sin créditos (401)" : res.status === 422 ? "ese partido o casa no admite estos mercados (422)" : res.status === 429 ? "demasiadas peticiones, espera un momento (429)" : "error " + res.status);
+    const data = await res.json(), rem = res.headers.get("x-requests-remaining"), used = res.headers.get("x-requests-last");
+    EXX[c.m.id] = data; try { localStorage.setItem("radar-ex-xm:" + c.m.id, JSON.stringify({ t: Date.now(), data })); } catch (e) { }
+    const n = (data.bookmakers || []).length; exXMsg = n ? `✓ ${n} casa${n > 1 ? "s" : ""} con datos${used ? " · gastó " + used + " créditos" : ""}${rem ? " · te quedan " + rem : ""}.` : `La casa no tiene esos mercados para este partido todavía${used ? " (gastó " + used + " créditos)" : ""}${rem ? " · te quedan " + rem : ""}.`;
+  } catch (e) { exXMsg = "No se pudo cargar: " + (e.message || e); }
+  exXBusy = false; renderExplore();
+}
 function renderExplore() {
   const out = document.getElementById("ex-out"); if (!out) return;
   const hero = document.getElementById("exHeroTxt"), st = document.getElementById("ex-status");
@@ -5869,11 +5921,12 @@ function renderExplore() {
   html += `<div class="ex-pmh">⎍ Pregame Market Analysis${exMode === "league" ? " Modo Liga" : ""}</div><div class="ex-pills"><span class="pf-chip ${sel === "all" && !Object.values(exHidden).some(Boolean) ? "on" : ""}" onclick="document.getElementById('exMarket').value='all'; exHide('all')">Todos</span>${keys.map(k => `<span class="pf-chip ${(sel === k || sel === "all") && !exHidden[k] ? "on" : ""}" onclick="document.getElementById('exMarket').value='${k}'; exHide('${k}', false)">${defs[k][0].replace(/ \(.*/, "")}</span>`).join("")}</div>`;
   // cuotas bet365 del partido (modo partido)
   let bks = null;
-  if (exMode === "game") { try { const H = document.getElementById("exHome").value, A = document.getElementById("exAway").value, same = (x, y) => { const p = msNorm(x), q = msNorm(y); return p && q && (p === q || p.includes(q) || q.includes(p)); }; const f = cpAll().find(x => same(x.m.home_team, H) && same(x.m.away_team, A)); if (f) bks = f.m; } catch (e) {} }
-  const BM = { "1 (local gana)": ["h2h", "home"], "X (empate)": ["h2h", "Draw"], "2 (visitante gana)": ["h2h", "away"], "Más de 2.5": ["totals", "Over +2.5"], "Menos de 2.5": ["totals", "Under +2.5"], "Sí": ["btts", "Yes"], "No": ["btts", "No"] };
-  const bmCell = (m, p, k) => { if (k !== "1x2" && k !== "goals" && k !== "btts") return null; const d = BM[m.l]; if (!d || !bks) return `<td class="muted">(-)</td>`; const key = d[1] === "home" ? bks.home_team : d[1] === "away" ? bks.away_team : d[1]; const r = cpPick(bks.bookmakers, d[0], key); if (!r) return `<td class="muted">(-)</td>`; const df = p ? (r.price * p - 1) * 100 : null; return `<td><span class="bmi">${/bet365/.test(r.shown || "") ? "365" : (r.shown || "·").slice(0, 3).toUpperCase()}</span> ${r.price.toFixed(2)} ${df != null ? `<span class="${df >= 0 ? "pos" : "neg"}">${df >= 0 ? "+" : ""}${df.toFixed(2)}%</span>` : ""}</td>`; };
+  if (exMode === "game") { try { const H = document.getElementById("exHome").value, A = document.getElementById("exAway").value, same = (x, y) => { const p = msNorm(x), q = msNorm(y); return p && q && (p === q || p.includes(q) || q.includes(p)); }; const f = cpAll().find(x => same(x.m.home_team, H) && same(x.m.away_team, A)); if (f) { bks = exBkMerged(f.m); exCur = f; } else exCur = null; } catch (e) {} } else exCur = null;
+  html += exXBar();
+  const EX_BMK = ["1x2", "goals", "btts", "hcp", "team", "ht"];
+  const bmCell = (m, p, k) => { if (!EX_BMK.includes(k)) return null; const r = bks ? exBmRes(bks, m, k) : null; if (!r) return `<td class="muted">(-)</td>`; const df = p ? (r.price * p - 1) * 100 : null; return `<td><span class="bmi">${/bet365/.test(r.shown || "") ? "365" : (r.shown || "·").slice(0, 3).toUpperCase()}</span> ${r.price.toFixed(2)} ${df != null ? `<span class="${df >= 0 ? "pos" : "neg"}">${df >= 0 ? "+" : ""}${df.toFixed(2)}%</span>` : ""}</td>`; };
   keys.filter(k => (sel === "all" || sel === k) && !exHidden[k] && !(active && ["ht", "half2", "htft"].includes(k))).forEach(k => {
-    const [title, list] = defs[k], hasBm = !!bks && (k === "1x2" || k === "goals" || k === "btts");
+    const [title, list] = defs[k], hasBm = !!bks && EX_BMK.includes(k);
     const head = sets.length > 1 ? `<th>${sets[0].label}</th><th>${sets[1].label}</th><th>Media</th>` : `<th>Frecuencia</th>`;
     html += `<div class="ex-card"><div class="ex-ch"><span>📊 ${title}</span><i onclick="exHide('${k}', true)" title="Ocultar">✕</i></div><table class="extable"><thead><tr><th></th><th><b class="bpi">b</b> Cuota real</th>${hasBm ? "<th>Casa de Apuestas</th>" : ""}${head}<th>Cuota personalizada</th><th>Edge</th></tr></thead><tbody>` +
       list.map(m => {
