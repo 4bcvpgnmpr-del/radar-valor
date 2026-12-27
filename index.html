@@ -8016,10 +8016,10 @@ function lwGoalInfo(e) { const g = (e.dt || []).filter(d => d.scoringPlay).pop()
 async function lwPoll() {
   if (!lwOn() || document.hidden) return;
   let evs = []; try { const y = scYmd(new Date()), a = await scFetchDay("soccer", y); evs = a.slice(); if (new Date().getHours() < 5) evs = evs.concat(await scFetchDay("soccer", scYmd(new Date(Date.now() - 864e5))).catch(() => [])); } catch (e) { return; }
-  const first = !LW.ready; LW.ready = true;
+  const first = !LW.ready; LW.ready = true; const pend = [];
   for (const e of evs) {
     const prev = LW.last[e.id], cur = { st: e.state, hs: +e.hs || 0, as: +e.as || 0, rc: (e.dt || []).filter(d => d.redCard).length }; LW.last[e.id] = cur;
-    if (!prev || first) continue; const rel = lwRelevant(e); if (!rel.fav && !rel.legs.length) continue;
+    const rel = lwRelevant(e); if (rel.legs.length && cur.st === "in") pend.push([e, rel.legs]); if (!prev || first) continue; if (!rel.fav && !rel.legs.length) continue;
     const sc = `${e.h} ${cur.hs} - ${cur.as} ${e.a}`, mine = rel.legs.length ? `<br>🎯 Tienes apuesta aquí: ${rel.legs.map(x => x.l.mercado).slice(0, 2).join(" · ")}` : "";
     if (cur.hs + cur.as > prev.hs + prev.as) { const who = cur.hs > prev.hs ? e.h : e.a, inf = lwGoalInfo(e); lwShow({ k: "goal", icon: "⚽", t: `¡GOL de ${who}!`, s: `${inf ? inf + " · " : ""}${sc}${mine}` }); }
     else if (cur.hs + cur.as < prev.hs + prev.as) lwShow({ k: "info", icon: "🧐", t: "Gol anulado (VAR)", s: sc });
@@ -8027,7 +8027,37 @@ async function lwPoll() {
     if (prev.st === "pre" && cur.st === "in") lwShow({ k: "info", icon: "▶️", t: "Empieza el partido", s: `${e.h} vs ${e.a}`, ms: 5000 });
     if (prev.st === "in" && cur.st === "post") { lwShow({ k: "info", icon: "🏁", t: "Final del partido", s: sc, ms: 6000 }); try { setTimeout(() => betAutoGrade(true), 90000); } catch (x) { } }
     rel.legs.forEach(({ b, l }) => { const key = b.t + "|" + l.mercado + "|" + e.id; if (LW.done[key] || !lwMono(l.mercado)) return; let g = null; try { g = betGradeText(l.mercado, { h: e.h, a: e.a, hg: cur.hs, ag: cur.as, hh: null, ha: null }); } catch (x) { } if (g === "w") { LW.done[key] = 1; lwShow({ k: "bet", icon: "🎯", t: "¡Tu apuesta se cumple!", s: `${e.h} vs ${e.a} · ${l.mercado}<br>${sc}`, ms: 9000 }); } });
-  }
+  }  for (const [e, legs] of pend) { try { await lwStatCheck(e, legs); } catch (x) { } }
+}
+
+/* Seguimiento en directo de apuestas de jugador/equipo: faltas, córners, tiros, amarillas… (datos de ESPN) */
+const LW_IC = { foulsCommitted: ["🦶", "Falta cometida"], foulsSuffered: ["🤕", "Falta recibida"], yellowCards: ["🟨", "Tarjeta amarilla"], wonCorners: ["🚩", "Córner"], totalShots: ["🎯", "Tiro"], shotsOnTarget: ["🥅", "Tiro a puerta"], saves: ["🧤", "Parada"], goalAssists: ["🅰️", "Asistencia"], totalGoals: ["⚽", "Gol"] };
+function lwParseLeg(mer, e) {
+  const m = betPlain(mer); if (!m || / y |&|ambos|empate|\bgana\b|\b1x\b|\bx2\b|\b12\b|doble|\b(1t|2t|ht)\b|parte|mitad|\b(menos|under)\b/.test(m)) return null;
+  let st = /c[o]rners?|esquina/.test(m) ? "wonCorners" : null; if (!st) for (const [re, k] of BET_ST) if (re.test(m)) { st = k; break; } if (!st) return null;
+  const ln = /(\d+)\s*\+/.exec(m), ov = /(?:mas|over)\s*(?:de\s*)?(\d+(?:[.,]\d+)?)/.exec(m), T = ln ? +ln[1] : ov ? Math.floor(parseFloat(ov[1].replace(",", "."))) + 1 : 1;
+  const q = m.replace(/(?:mas|over)\s*(?:de\s*)?\d+(?:[.,]\d+)?/g, " ").replace(/\d+\s*\+/g, " ").replace(/\b(tiros?|a puerta|a porteria|remates?|disparos?|faltas?|recibidas?|sufridas?|cometidas?|paradas?|salvadas?|goles?|gol|marca|asistencias?|amarillas?|tarjetas?|corners?|esquina|saques?|de|del|la|el|los|las|totales?|partido|equipo|en|al|sot|al menos|alguna|algun|un|una)\b/g, " ").replace(/[:\-–—.,()]/g, " ").replace(/\s+/g, " ").trim();
+  const nh = betN(e.h), na = betN(e.a), tok = n => n.split(" ").filter(w => w.length >= 5), has = (n) => q && (betNear(betN(q), n) || tok(n).some(w => q.includes(w)));
+  if (!q) return st === "totalGoals" ? null : { st, T, scope: "match" };
+  if (has(nh) && !has(na)) return { st, T, scope: "home" }; if (has(na) && !has(nh)) return { st, T, scope: "away" };
+  if (q.length < 3) return null; return { st, T, scope: "player", q };
+}
+async function lwStatCheck(e, legs) {
+  if (!e.slug || e.slug === "all") return;
+  const specs = legs.map(x => ({ x, sp: lwParseLeg(x.l.mercado, e) })).filter(z => z.sp); if (!specs.length) return;
+  let su; try { su = await scGet(SC_BASE + `soccer/${e.slug}/summary?event=${e.id}`); } catch (er) { return; }
+  const ros = su.rosters || [], tms = (su.boxscore && su.boxscore.teams) || [], nh = betN(e.h);
+  const sideOf = t => (t.homeAway ? t.homeAway === "home" : betNear(betN((t.team && t.team.displayName) || ""), nh)) ? "home" : "away";
+  specs.forEach(({ x, sp }) => {
+    const { b, l } = x, key = b.t + "|" + l.mercado + "|" + e.id; let v = null, who = "";
+    if (sp.scope === "player") { const qt = sp.q.split(" ").filter(w => w.length >= 3), c = []; ros.forEach(r => (r.roster || []).forEach(p => { const n = betPlain((p.athlete && (p.athlete.displayName || p.athlete.fullName)) || ""); if (qt.length && qt.every(w => n.includes(w))) c.push(p); })); if (c.length !== 1) return; const s0 = (c[0].stats || []).find(z => z.name === sp.st); v = s0 ? (+s0.value || 0) : 0; who = c[0].athlete.displayName; }
+    else { v = 0; tms.forEach(t => { if (sp.scope !== "match" && sideOf(t) !== sp.scope) return; const s0 = (t.statistics || []).find(z => z.name === sp.st); if (s0) v += parseFloat(s0.displayValue) || 0; }); who = sp.scope === "match" ? "el partido" : sp.scope === "home" ? e.h : e.a; }
+    const prev = LW.sv && LW.sv[key], [ic, nm] = LW_IC[sp.st] || ["📊", sp.st], sc = `${e.h} ${+e.hs || 0} - ${+e.as || 0} ${e.a}`; (LW.sv = LW.sv || {})[key] = v;
+    if (v >= sp.T) { if (!LW.done[key + "c"]) { LW.done[key + "c"] = 1; lwShow({ k: "bet", icon: "🎯", t: "¡Tu apuesta se cumple!", s: `${l.mercado}<br>${who}: ${v} (pedías ${sp.T}+) · ${sc}`, ms: 9000 }); } return; }
+    if (prev == null || v <= prev) return;
+    if (sp.scope === "player") lwShow({ k: "goal", icon: ic, t: `${nm} de ${who}`, s: `Lleva ${v} · tu apuesta pide ${sp.T}<br>${sc}`, ms: 6500 });
+    else if (v === sp.T - 1) lwShow({ k: "bet", icon: ic, t: `A una de cumplirse`, s: `${l.mercado}<br>${who}: ${v}/${sp.T} · ${sc}`, ms: 6500 });
+  });
 }
 function lwStart() { lwChipDraw(); if (LW.timer) return; LW.timer = setInterval(lwPoll, 45000); setTimeout(lwPoll, 3000); }
 document.addEventListener("DOMContentLoaded", () => setTimeout(lwStart, 5000)); setTimeout(lwChipDraw, 1500);
