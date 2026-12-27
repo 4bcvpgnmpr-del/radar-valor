@@ -4340,7 +4340,7 @@ function lvColOff(c) { lv.cols = lv.cols.filter(x => x !== c); renderLive(); }
 function lvRefresh() { loadLiveScores(); try { if (movGet() || true) movLoad(true); } catch (e) {} }
 function lvRows() {
   // partidos de API-Football + partidos solo de bet365 (MoviOdds) que estén en juego
-  const rows = liveData.map(f => ({ f, kind: "af", id: String(f.league.id), flag: f.league.flag ? `<img src="${f.league.flag}" style="width:22px; height:15px; object-fit:cover; border-radius:2px;" />` : "⚽", code: String(f.league.name).slice(0, 8).toUpperCase(), lname: f.league.name, home: f.teams.home.name, away: f.teams.away.name, hl: f.teams.home.logo, al: f.teams.away.logo, gh: f.goals.home ?? 0, ga: f.goals.away ?? 0, min: f.fixture.status.elapsed, st: f.fixture.status.short, ev: f.events || [], hid: f.teams.home.id, t: f.fixture.date }));
+  const rows = liveData.map(f => ({ f, kind: f._espn ? "esp" : "af", id: String(f.league.id), flag: f.league.flag ? `<img src="${f.league.flag}" style="width:22px; height:15px; object-fit:cover; border-radius:2px;" />` : "⚽", code: String(f.league.name).slice(0, 8).toUpperCase(), lname: f.league.name, home: f.teams.home.name, away: f.teams.away.name, hl: f.teams.home.logo, al: f.teams.away.logo, gh: f.goals.home ?? 0, ga: f.goals.away ?? 0, min: f.fixture.status.elapsed, st: f.fixture.status.short, ev: f.events || [], hid: f.teams.home.id, t: f.fixture.date }));
   const used = new Set(rows.map(r => lvNorm(r.home) + "|" + lvNorm(r.away)));
   let all = []; try { all = cpAll(); } catch (e) {}
   all.filter(x => x.m.mov_live).forEach(x => { const k = lvNorm(x.m.home_team) + "|" + lvNorm(x.m.away_team); if ([...used].some(u => { const [h, a] = u.split("|"); const mh = lvNorm(x.m.home_team), ma = lvNorm(x.m.away_team); return (h.includes(mh) || mh.includes(h)) && (a.includes(ma) || ma.includes(a)); })) return; used.add(k);
@@ -5222,19 +5222,33 @@ function lvLgDraw() {
   box.innerHTML = `<div class="pm-chips"><span class="pf-chip ${lv.leagues.length ? "" : "on"}" onclick="lv.leagues=[]; renderLive(); lvPop('lg')">Todas (${all.length})</span>${list.map(o => `<span class="pf-chip ${sel(o) ? "on" : ""}" onclick="lvToggleLeague('${o.r.id}'); lvLgDraw()">${o.nm} · ${o.n}</span>`).join("") || '<span class="muted">Ninguna liga con ese nombre.</span>'}</div>`;
 }
 function lvPopClose() { document.getElementById("lv-modal").classList.remove("on"); }
+/* Respaldo gratuito: partidos en juego de ESPN con la forma que usa la pantalla En vivo. */
+async function lvEspnLive() {
+  const ev = await scFetchDay("soccer", scYmd(new Date()));
+  const prev = await scFetchDay("soccer", scYmd(new Date(Date.now() - 864e5))).catch(() => []);
+  const seen = new Set();
+  return [...prev, ...ev].filter(e => { if (seen.has(e.id) || e.state !== "in") return false; seen.add(e.id); return true; }).map(e => {
+    const mm = /(\d+)/.exec(e.clock || e.det || ""), ht = /half|descanso/i.test(e.det) && !/1st|2nd/i.test(e.det);
+    return { _espn: true, league: { id: e.slug || "espn", name: e.lg, flag: null }, teams: { home: { name: e.h, logo: e.hl, id: e.hid }, away: { name: e.a, logo: e.al, id: e.aid } },
+      goals: { home: +e.hs || 0, away: +e.as || 0 }, fixture: { status: { elapsed: ht ? 45 : mm ? +mm[1] : null, short: ht ? "HT" : "LIVE" }, date: new Date(e.t).toISOString() }, events: [] };
+  });
+}
 async function loadLiveScores() {
   const footballKey = getFootballKey();
   const el = document.getElementById("live-scores");
   document.getElementById("lvCount").textContent = "Buscando partidos en vivo...";
-  if (!footballKey) { liveData = []; renderLive(); document.getElementById("lvCount").innerHTML = '<span class="muted">Sin API-Football key: solo se muestran partidos en vivo de bet365 (pulsa «Cuotas Bet365» en Backtesting → Picks).</span>'; return; }
-  try {
-    liveData = await apiFootball(`/fixtures?live=all`, footballKey);
-    try { runLiveAlarms(liveData); } catch (e) {}
-    renderLive();
-  } catch (e) {
-    document.getElementById("lvCount").textContent = "";
-    el.innerHTML = `<div class="muted" style="padding:14px;">No se pudo cargar el marcador en vivo: ${e.message}</div>`;
+  let af = [], errAf = "";
+  if (footballKey) { try { af = await apiFootball(`/fixtures?live=all`, footballKey); } catch (e) { errAf = e.message || String(e); } }
+  let note = "";
+  if (!af.length) {
+    try { const es = await lvEspnLive(); if (es.length) { af = es; note = "Fuente: ESPN (gratis)" + (errAf ? " · API-Football falló: " + errAf : footballKey ? " · API-Football no devolvió partidos" : " · sin clave de API-Football") + "."; } }
+    catch (e) { if (!errAf) errAf = "ESPN: " + (e.message || e); }
   }
+  liveData = af;
+  if (!af.length && errAf) { document.getElementById("lvCount").textContent = ""; el.innerHTML = `<div class="muted" style="padding:14px;">No se pudo cargar el marcador en vivo: ${errAf}</div>`; return; }
+  try { runLiveAlarms(liveData.filter(x => !x._espn)); } catch (e) {}
+  renderLive();
+  if (note) { const c = document.getElementById("lvCount"); if (c) c.insertAdjacentHTML("beforeend", ` <small class="muted">· ${note}</small>`); }
 }
 
 async function loadFavoritesCalendar() {
