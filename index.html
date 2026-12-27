@@ -2152,7 +2152,10 @@ function oddsStaleRender() {
   const age = h => h >= 48 ? Math.round(h / 24) + " días" : Math.round(h) + " horas";
   const html = !i ? "" : `<div style="border:1px solid #E5A93D; background:#2A2112; color:#F2D9A0; border-radius:12px; padding:10px 12px; margin:0 0 12px; font-size:13px;">⚠️ ${i.none ? "No tienes cuotas de The Odds API guardadas." : `Tus cuotas de The Odds API son de <b>hace ${age(i.h)}</b>${i.u ? "" : " y ya no queda ningún partido por jugar"}. Por eso estas pantallas salen vacías o con partidos pasados.`}
     ${key ? `<div style="margin-top:8px;"><button class="small" onclick="loadAllLeagues()">Actualizar cuotas de todas las ligas (≈ ${DD_LEAGUES.length * 6} créditos de tus 500 al mes)</button> <span class="oddsStaleMsg muted" style="font-size:11px;"></span></div><div style="font-size:11px; margin-top:4px; opacity:.8;">Para gastar menos, entra en «Partidos y valor» y carga solo las ligas que juegas.</div>` : `<div style="margin-top:6px;">Falta tu clave de The Odds API (ajustes).</div>`}</div>`;
-  els.forEach(e => { e.innerHTML = html; });
+  const ec = espnoGet(), note = i && ec && ec.data && ec.data.length ? `<div style="margin:-6px 0 12px; font-size:12px; color:#9FE3BF;">✅ Mientras tanto se usan cuotas gratis de ESPN (1X2 y total): ${espnoAugment([]).length} partidos de hoy a pasado mañana.</div>` : "";
+  els.forEach(e => { e.innerHTML = html + note; });
+  if (i && !oddsStaleRender.es) { oddsStaleRender.es = 1; espnoLoad().then(c => { if (!c || !c.data.length) return;
+    try { if (document.getElementById("view-coupon").classList.contains("active")) renderCoupon(); else if (document.getElementById("view-picks").classList.contains("active")) pkRun(); else oddsStaleRender(); } catch (e) {} }).catch((e) => { console.warn("espnoLoad", e.message); oddsStaleRender.es = 0; }); }
   if (i && key) oddsCredits().then(cr => { if (!cr) return; const t = cr.status === 401 ? "La API rechaza tu clave (401): revísala en ajustes." : cr.rem === 0 ? "🚫 Te has quedado sin créditos este mes en The Odds API: no se pueden actualizar las cuotas hasta que se renueve la cuota (o subas de plan). Mientras tanto solo funcionan las ligas de Bet365." : cr.rem != null ? `Te quedan ${cr.rem} créditos este mes.${cr.rem < DD_LEAGUES.length * 6 ? " No llegan para todas las ligas: carga solo las que juegas desde «Partidos y valor»." : ""}` : "";
     document.querySelectorAll(".oddsStaleBox").forEach(e => { const m = e.querySelector(".oddsStaleMsg"); if (m) m.textContent = t; if (cr.rem === 0 || cr.status === 401) { const b = e.querySelector("button"); if (b) b.disabled = true; } }); });
 }
@@ -3935,6 +3938,41 @@ function movAugment(items) {
   c.mv.filter(z => !used.has(z)).forEach(z => { if (z.m.bookmakers.length) { const cc = movCountry(z.m.mov_league); out.push({ m: z.m, l: { id: cc.id, nm: z.m.mov_league, fl: cc.fl, cty: cc.nm, odds: "mov" } }); } });
   return out;
 }
+/* ===== Cuotas gratis de ESPN (respaldo cuando The Odds API no tiene datos recientes) ===== */
+const ESPNO_KEY = "radar-espn-odds"; let espnoT = 0, espnoBusy = null;
+function espnoGet() { try { const c = JSON.parse(localStorage.getItem(ESPNO_KEY) || "null"); if (c) espnoT = c.t || 0; return c; } catch (e) { return null; } }
+async function espnoLoad(force) {
+  const c0 = espnoGet(); if (!force && c0 && Date.now() - c0.t < 3 * 3600000) return c0;
+  if (espnoBusy) return espnoBusy;
+  espnoBusy = (async () => {
+    for (let k = 0; k < 20 && typeof scYmd !== "function"; k++) await new Promise(r => setTimeout(r, 300));
+    const rng = scYmd(new Date()) + "-" + scYmd(new Date(Date.now() + 2 * 864e5)), lgs = DD_LEAGUES.map(l => [l, ESPN_SLUG[l.id]]).filter(x => x[1]), ml = x => x && x.moneyLine != null ? scDec(x.moneyLine) : null;
+    const res = await scPool(lgs, 6, async ([l, sl]) => {
+      const j = await scGet(SC_BASE + `soccer/${sl}/scoreboard?dates=${rng}&limit=100`);
+      return (j.events || []).map(e => { const p = scParse(e, "soccer", l.nm, sl), o = p.odds; if (p.state !== "pre" || !o) return null;
+        const h = ml(o.homeTeamOdds), a = ml(o.awayTeamOdds), d = ml(o.drawOdds); if (!h || !a) return null;
+        const ou = o.overUnder && o.overOdds != null && o.underOdds != null ? [+o.overUnder, scDec(o.overOdds), scDec(o.underOdds)] : null;
+        return { id: p.id, slug: sl, lg: l.nm, h: p.h, a: p.a, t: p.t, h2h: [h, d, a], ou, prov: (o.provider && o.provider.name) || "ESPN" }; }).filter(Boolean);
+    });
+    const c = { t: Date.now(), data: res.flat().filter(Boolean) };
+    try { localStorage.setItem(ESPNO_KEY, JSON.stringify(c)); } catch (e) { } espnoT = c.t; return c;
+  })();
+  try { return await espnoBusy; } finally { espnoBusy = null; }
+}
+function espnoAugment(items) {
+  const c = espnoGet(); if (!c || !c.data || !c.data.length) return items;
+  const norm = x => (typeof msNorm === "function" ? msNorm(x) : String(x).toLowerCase()), near = (a, b) => a && b && (a === b || a.includes(b) || b.includes(a)), now = Date.now();
+  const have = items.map(it => ({ h: norm(it.m.home_team), a: norm(it.m.away_team), t: Date.parse(it.m.commence_time) })).filter(x => x.t > now - 3 * 36e5), out = items.slice();
+  c.data.forEach(z => {
+    if (z.t < now - 3 * 36e5) return; const zh = norm(z.h), za = norm(z.a);
+    if (have.some(x => Math.abs(x.t - z.t) < 6 * 36e5 && near(x.h, zh) && near(x.a, za))) return;
+    const l = DD_LEAGUES.find(d => ESPN_SLUG[d.id] === z.slug) || { id: "espn:" + z.slug, nm: z.lg, fl: "⚽", odds: "espn" };
+    const mk = [{ key: "h2h", outcomes: [{ name: z.h, price: z.h2h[0] }, ...(z.h2h[1] ? [{ name: "Draw", price: z.h2h[1] }] : []), { name: z.a, price: z.h2h[2] }] }];
+    if (z.ou) mk.push({ key: "totals", outcomes: [{ name: "Over", point: z.ou[0], price: z.ou[1] }, { name: "Under", point: z.ou[0], price: z.ou[2] }] });
+    out.push({ m: { id: "espn" + z.id, home_team: z.h, away_team: z.a, commence_time: new Date(z.t).toISOString(), bookmakers: [{ key: "espn_" + String(z.prov).toLowerCase().replace(/\W+/g, ""), title: "ESPN · " + z.prov, markets: mk }] }, l });
+  });
+  return out;
+}
 function hbPickPrice(m, sel, bk) {
   const mk = sel === "O" || sel === "U" ? "totals" : "h2h", key = { H: "home", D: "Draw", A: "away", O: "Over +2.5", U: "Under +2.5" }[sel];
   const want = key === "home" ? m.home_team : key === "away" ? m.away_team : key;
@@ -5447,7 +5485,7 @@ let cp = { dayOff: null, leagues: [], sort: "time", onlyValue: false, onlyFavs: 
 let cpMemo = null;
 try { const _si = Storage.prototype.setItem, _ri = Storage.prototype.removeItem; Storage.prototype.setItem = function (k) { try { if (typeof k === "string" && (k.indexOf(ODDS_CACHE_PREFIX) === 0 || k === MOV_KEY)) cpMemo = null; } catch (e) { } return _si.apply(this, arguments); }; Storage.prototype.removeItem = function (k) { try { if (typeof k === "string" && (k.indexOf(ODDS_CACHE_PREFIX) === 0 || k === MOV_KEY)) cpMemo = null; } catch (e) { } return _ri.apply(this, arguments); }; } catch (e) { }
 function cpAll() {
-  const sig = (movMemo && movMemo.raw ? movMemo.raw.length : 0) + "|" + lastSport + "|" + lastMatches.length;
+  const sig = espnoT + "|" + (movMemo && movMemo.raw ? movMemo.raw.length : 0) + "|" + lastSport + "|" + lastMatches.length;
   if (cpMemo && cpMemo.sig === sig && Date.now() - cpMemo.t < 5000) return cpMemo.v.slice();
   const v = cpAll0(); cpMemo = { sig, t: Date.now(), v }; return v.slice();
 }
@@ -5459,7 +5497,7 @@ function cpAll0() {
     else { try { const c = JSON.parse(localStorage.getItem(`${ODDS_CACHE_PREFIX}${l.odds}`) || "null"); if (c) data = c.data; } catch (e) {} }
     (data || []).forEach(m => out.push({ m, l }));
   });
-  return movAugment(out).map(it => (it.m && it.m.id && !/^mov/.test(String(it.m.id)) && exXGet(it.m.id)) ? { ...it, m: exBkMerged(it.m) } : it);
+  return espnoAugment(movAugment(out)).map(it => (it.m && it.m.id && !/^(mov|espn)/.test(String(it.m.id)) && exXGet(it.m.id)) ? { ...it, m: exBkMerged(it.m) } : it);
 }
 
 const CP_TRK = [["p05", "Más de 0.5 goles"], ["p15", "Más de 1.5 goles"], ["p25", "Más de 2.5 goles"], ["p35", "Más de 3.5 goles"], ["u15", "Menos de 1.5 goles"], ["u25", "Menos de 2.5 goles"], ["u35", "Menos de 3.5 goles"], ["ph05", "Más de 0.5 goles · 1ª parte"], ["ph15", "Más de 1.5 goles · 1ª parte"], ["uh15", "Menos de 1.5 goles · 1ª parte"], ["pbt", "Ambos marcan: Sí"], ["pbn", "Ambos marcan: No"]];
@@ -6818,7 +6856,7 @@ function aiOddsBox() { const o = aiOdds(); return `<div style="text-align:center
 
 function aiModelId() { let m = ""; try { m = localStorage.getItem("radar-ai-model") || ""; } catch (e) { } return m === "sonnet" ? "claude-sonnet-4-6" : "claude-haiku-4-5"; }
 function aiCostGet() { let c = {}; try { c = JSON.parse(localStorage.getItem("radar-ai-cost") || "{}"); } catch (e) { } const d = new Date().toISOString().slice(0, 10), mo = d.slice(0, 7); if (c.day !== d) { c.day = d; c.d = 0; c.nd = 0; } if (c.mon !== mo) { c.mon = mo; c.m = 0; c.nm = 0; } return c; }
-function aiCostTrack(res) { try { res.clone().json().then(j => { const u = j && j.usage; if (!u) return; const son = /sonnet/.test(j.model || ""), pi = son ? 3 : 1, po = son ? 15 : 5, ws = (u.server_tool_use && u.server_tool_use.web_search_requests) || 0; const usd = ((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0)) / 1e6 * pi + (u.output_tokens || 0) / 1e6 * po + ws * 0.01; const c = aiCostGet(); c.d += usd; c.m += usd; c.nd++; c.nm++; try { localStorage.setItem("radar-ai-cost", JSON.stringify(c)); } catch (e) { } }).catch(() => { }); } catch (e) { } }
+function aiCostTrack(res) { try { res.clone().json().then(j => { const u = j && j.usage; if (!u) return; const son = /sonnet/.test(j.model || ""), pi = son ? 3 : 1, po = son ? 15 : 5, ws = (u.server_tool_use && u.server_tool_use.web_search_requests) || 0; const usd = ((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0)) / 1e6 * pi + (u.output_tokens || 0) / 1e6 * po + ws * 0.01; const c = aiCostGet(); c.d += usd; c.m += usd; c.nd++; c.nm++; try { localStorage.setItem("radar-ai-cost", JSON.stringify(c)); } catch (e) { } }).catch((e) => { console.warn("espnoLoad", e.message); }); } catch (e) { } }
 function aiModelSet(v) { try { localStorage.setItem("radar-ai-model", v); } catch (e) { } try { alSyncSoon(); } catch (e) { } aiShow(); }
 function aiCostBox() { const c = aiCostGet(), f = x => (x * 0.95).toFixed(2).replace(".", ","), m = aiModelId().includes("sonnet") ? "sonnet" : "haiku";
   return `<div style="text-align:center; margin:8px 0; font-size:13px;">💶 Modelo de IA: <select onchange="aiModelSet(this.value)"><option value="haiku" ${m === "haiku" ? "selected" : ""}>Haiku (barato, ~3 veces menos coste)</option><option value="sonnet" ${m === "sonnet" ? "selected" : ""}>Sonnet (más preciso, más caro)</option></select><div class="muted" style="font-size:11.5px; margin-top:2px;">Gasto estimado de la IA desde este navegador: hoy ≈ ${f(c.d)} € (${c.nd} llamadas) · este mes ≈ ${f(c.m)} € (${c.nm}). Es una estimación; lo exacto está en console.anthropic.com. El resumen de la mañana del Worker no se cuenta aquí.</div></div>`; }
@@ -7089,7 +7127,7 @@ async function cpResEnsure() {
 /* ===== Tabla principal: cargar las líneas 0.5 / 1.5 y 1ª parte (bet365) de los partidos de la página ===== */
 const CP_XM = "alternate_totals,totals_h1";
 let cpXBusy = false, cpXMsg = "", cpVisNow = [];
-function cpXTargets() { return (cpVisNow || []).filter(r => r.m && r.m.id && !/^mov/.test(String(r.m.id)) && r.l && r.l.odds && r.l.odds !== "mov" && !exXGet(r.m.id)); }
+function cpXTargets() { return (cpVisNow || []).filter(r => r.m && r.m.id && !/^(mov|espn)/.test(String(r.m.id)) && r.l && r.l.odds && r.l.odds !== "mov" && r.l.odds !== "espn" && !exXGet(r.m.id)); }
 async function cpXLoad() {
   if (cpXBusy) return; const key = getOddsKey(); if (!key) { cpXMsg = "Falta tu clave de The Odds API (en ajustes)."; renderCoupon(); return; }
   const T = cpXTargets(); if (!T.length) { cpXMsg = "Ya están cargadas las cuotas extra de esta página (o son partidos de MoviOdds, que no se pueden pedir aquí)."; renderCoupon(); return; }
