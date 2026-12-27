@@ -748,15 +748,14 @@
       <input id="sideSearch" class="side-search" type="search" placeholder="🔍 Buscar pantalla…" oninput="sideFilter(this.value)" autocomplete="off" />
       <div class="sidebar-section">Hoy</div>
       <button class="side-btn active" data-v="home" onclick="switchView('home')"><svg class="icon" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Inicio</button>
-      <button class="side-btn" data-v="live" onclick="switchView('live')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/></svg> En vivo</button>
-      <button class="side-btn" data-v="scores" onclick="switchView('scores')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14"/></svg> Marcadores</button>
+      <button class="side-btn" data-v="scores" onclick="switchView('scores')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14"/></svg> Marcadores y en vivo</button>
       <button class="side-btn" data-v="partidos" onclick="switchView('partidos')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l3 3M18 6l-3 3M6 18l3-3M18 18l-3-3"/></svg> Partidos y valor</button>
       <button class="side-btn" data-v="picks" onclick="switchView('picks')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg> Selección del día</button>
       <button class="side-btn" data-v="ai" onclick="switchView('ai')"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg> Ideas de la IA</button>
       <button class="side-btn" data-v="bets" onclick="switchView('bets')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 13h18"/></svg> Mis apuestas</button>
       <button class="side-btn" data-v="habit" onclick="switchView('habit')"><svg class="icon" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9"/></svg> Mi rutina</button>
       <button class="side-btn" data-v="alarms" onclick="switchView('alarms')"><svg class="icon" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 004 0"/></svg> Alarmas</button>
-      <button class="side-btn" data-v="jorn" onclick="switchView('jorn')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg> Jornada</button>
+      <button class="side-btn" data-v="jorn" onclick="switchView('jorn')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg> Medias de la jornada</button>
 
       <div class="sidebar-section">Analizar</div>
       <button class="side-btn" data-v="ligas" onclick="switchView('ligas')"><svg class="icon" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg> Ligas</button>
@@ -1055,6 +1054,8 @@
       <button class="sc-chip" id="scFavB" onclick="scSet('fav',!SC.fav)">☆ Favoritos</button>
       <button class="sc-chip" id="scOddB" onclick="scSet('odds',!SC.odds)">💰 Cuotas</button>
       <button class="sc-chip" onclick="scLoad(true)" title="Actualizar">↻</button>
+      <button class="sc-chip" onclick="switchView('live')" title="Cuotas y estadísticas en directo de Bet365">📡 Bet365 en vivo</button>
+      <button class="sc-chip" onclick="switchView('jorn')" title="Medias de goles, córners y tarjetas de cada partido">📊 Medias de la jornada</button>
     </div>
     <div class="sc-days" id="scDays"></div>
     <div class="sc-tabs sc-st" id="scState">
@@ -1073,6 +1074,7 @@
 
   <div id="view-live" class="view">
     <div data-help="live"></div>
+    <div style="margin:0 0 8px;"><button class="small ghost" onclick="switchView('scores')">← Marcadores (ESPN)</button> <span class="muted" style="font-size:11.5px;">Vista avanzada con cuotas y estadísticas de Bet365 en directo.</span></div>
     <div class="lv-bar">
       <button onclick="lvRefresh()">Actualizar en vivo</button>
       <label class="pg-ck"><input type="checkbox" id="lvAuto" onchange="lvToggleAuto()" /> Auto (cada 90 s)</label>
@@ -1660,6 +1662,7 @@
 
   <div id="view-jorn" class="view vs-view">
     <div class="pl-wrap">
+      <div style="margin:0 0 8px;"><button class="small ghost" onclick="switchView('scores')">← Marcadores</button></div>
       <div class="pl-hero"><div class="pl-k">JORNADA</div><h2>Radar de la jornada</h2><div class="muted">Cada partido del día con las medias de los dos equipos en sus últimos partidos: goles, córners, tarjetas y tiros. La suma sirve de referencia para los mercados de totales. Datos de ESPN.</div></div>
       <div class="pl-filters">
         <label>Liga<select id="jrLeague"></select></label>
