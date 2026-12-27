@@ -2132,6 +2132,13 @@ async function loadOdds(forceRefresh) {
   }
 }
 
+/* Créditos restantes de The Odds API: /sports es gratuito y no gasta cuota (solo lee las cabeceras) */
+let oddsCrMemo = null;
+async function oddsCredits(force) {
+  const key = getOddsKey(); if (!key) return null; if (!force && oddsCrMemo && Date.now() - oddsCrMemo.t < 300000) return oddsCrMemo.v;
+  try { const r = await fetch(`https://api.the-odds-api.com/v4/sports/?apiKey=${key}`), rem = r.headers.get("x-requests-remaining"), used = r.headers.get("x-requests-used");
+    const v = { status: r.status, rem: rem == null ? null : +rem, used: used == null ? null : +used }; oddsCrMemo = { t: Date.now(), v }; return v; } catch (e) { return null; }
+}
 /* Aviso cuando las cuotas de The Odds API están viejas o ya no quedan partidos por jugar */
 function oddsStaleInfo() {
   const now = Date.now(); let n = 0, u = 0, t = 0; DD_LEAGUES.forEach(l => { try { const c = JSON.parse(localStorage.getItem(ODDS_CACHE_PREFIX + l.odds) || "null"); if (c && c.data && c.data.length) { n += c.data.length; u += c.data.filter(m => Date.parse(m.commence_time) >= now - 3 * 36e5).length; t = Math.max(t, c.timestamp || 0); } } catch (e) { } });
@@ -2143,6 +2150,8 @@ function oddsStaleRender() {
   const html = !i ? "" : `<div style="border:1px solid #E5A93D; background:#2A2112; color:#F2D9A0; border-radius:12px; padding:10px 12px; margin:0 0 12px; font-size:13px;">⚠️ ${i.none ? "No tienes cuotas de The Odds API guardadas." : `Tus cuotas de The Odds API son de <b>hace ${age(i.h)}</b>${i.u ? "" : " y ya no queda ningún partido por jugar"}. Por eso estas pantallas salen vacías o con partidos pasados.`}
     ${key ? `<div style="margin-top:8px;"><button class="small" onclick="loadAllLeagues()">Actualizar cuotas de todas las ligas (≈ ${DD_LEAGUES.length * 6} créditos de tus 500 al mes)</button> <span class="oddsStaleMsg muted" style="font-size:11px;"></span></div><div style="font-size:11px; margin-top:4px; opacity:.8;">Para gastar menos, entra en «Partidos y valor» y carga solo las ligas que juegas.</div>` : `<div style="margin-top:6px;">Falta tu clave de The Odds API (ajustes).</div>`}</div>`;
   els.forEach(e => { e.innerHTML = html; });
+  if (i && key) oddsCredits().then(cr => { if (!cr) return; const t = cr.status === 401 ? "La API rechaza tu clave (401): revísala en ajustes." : cr.rem === 0 ? "🚫 Te has quedado sin créditos este mes en The Odds API: no se pueden actualizar las cuotas hasta que se renueve la cuota (o subas de plan). Mientras tanto solo funcionan las ligas de Bet365." : cr.rem != null ? `Te quedan ${cr.rem} créditos este mes.${cr.rem < DD_LEAGUES.length * 6 ? " No llegan para todas las ligas: carga solo las que juegas desde «Partidos y valor»." : ""}` : "";
+    document.querySelectorAll(".oddsStaleBox").forEach(e => { const m = e.querySelector(".oddsStaleMsg"); if (m) m.textContent = t; if (cr.rem === 0 || cr.status === 401) { const b = e.querySelector("button"); if (b) b.disabled = true; } }); });
 }
 async function loadAllLeagues() {
   const key = getOddsKey(); if (!key) { alert("Primero guarda tu Odds API key."); return; }
@@ -7851,7 +7860,9 @@ async function diagRun() {
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 90 ? m + " min" : Math.round(m / 60) + " h"; }, S = {};
   const now = Date.now(), up = a => (a || []).filter(m => Date.parse(m.commence_time) >= now - 3 * 36e5).length;
   try { let n = 0, u = 0, lg = 0, t = 0; DD_LEAGUES.forEach(l => { try { const c = JSON.parse(localStorage.getItem(ODDS_CACHE_PREFIX + l.odds) || "null"); if (c && c.data && c.data.length) { lg++; n += c.data.length; u += up(c.data); t = Math.max(t, c.timestamp || 0); } } catch (e) { } });
-    const old = t && now - t > 12 * 36e5; S.odds = !getOddsKey() ? ["bad", "Falta la clave de The Odds API"] : !n ? ["warn", "Hay clave pero no hay cuotas guardadas: pulsa «Actualizar cuotas» en Partidos y valor"] : !u ? ["bad", `${n} partidos guardados, pero ninguno es futuro (cuotas viejas, de hace ${ago(t)}): actualiza cuotas`] : ["ok", `${u} partidos por jugar de ${n} guardados, en ${lg} ligas · actualizado hace ${ago(t)}${old ? " (conviene actualizar)" : ""}`]; if (S.odds[0] === "ok" && old) S.odds[0] = "warn"; } catch (e) { S.odds = ["bad", "Error: " + e.message]; }
+    const cr = getOddsKey() ? await oddsCredits(true) : null, crTxt = cr ? (cr.status === 401 ? " · La API rechaza tu clave (401): revisa que sea la correcta o que no haya caducado" : cr.rem != null ? ` · créditos restantes: ${cr.rem}${cr.used != null ? " (usados " + cr.used + ")" : ""}` : "") : "";
+    const old = t && now - t > 12 * 36e5; S.odds = !getOddsKey() ? ["bad", "Falta la clave de The Odds API"] : !n ? ["warn", "Hay clave pero no hay cuotas guardadas: pulsa «Actualizar cuotas» en Partidos y valor"] : !u ? ["bad", `${n} partidos guardados, pero ninguno es futuro (cuotas viejas, de hace ${ago(t)}): actualiza cuotas`] : ["ok", `${u} partidos por jugar de ${n} guardados, en ${lg} ligas · actualizado hace ${ago(t)}${old ? " (conviene actualizar)" : ""}`]; if (S.odds[0] === "ok" && old) S.odds[0] = "warn";
+    if (S.odds[1] && crTxt) S.odds[1] += crTxt; if (cr && cr.rem === 0) { S.odds[0] = "bad"; S.odds[1] += " · SIN CRÉDITOS: no se pueden actualizar las cuotas hasta que se renueve la cuota mensual"; } } catch (e) { S.odds = ["bad", "Error: " + e.message]; }
   try { const c = movGet(), t = c && (c.timestamp || 0), u = c && up(c.data), old = t && now - t > 6 * 36e5; S.mov = !movKeyGet() ? ["bad", "Falta la clave de MoviOdds"] : !(c && c.data && c.data.length) ? ["warn", "Hay clave pero no hay datos de Bet365 cargados (¿cuota mensual agotada?)"] : !u ? ["bad", `${c.data.length} partidos guardados, pero ninguno por jugar (datos de hace ${ago(t)}): vuelve a cargar Bet365`] : [old ? "warn" : "ok", `${u} partidos por jugar de ${c.data.length} guardados · hace ${ago(t)}${old ? " (antiguo: la carga de Bet365 falla; probablemente por la cuota mensual de MoviOdds)" : ""}`]; } catch (e) { S.mov = ["bad", e.message]; }
   try { const ks = Object.keys(hbData || {}), r = ks.reduce((a, k) => a + (hbData[k] || []).length, 0); S.hist = r ? ["ok", `${r} partidos históricos en ${ks.length} ligas`] : ["bad", "Sin histórico importado: carga los CSV en Backtesting"]; } catch (e) { S.hist = ["bad", e.message]; }
   S.tr = (getFootballKey() || getFdKey()) ? ["ok", "Hay clave de API-Football o Football-Data (o tu Worker); los datos se descargan al abrir la sección"] : ["bad", "Sin clave de API-Football ni de Football-Data ni Worker: estas secciones salen vacías"];
