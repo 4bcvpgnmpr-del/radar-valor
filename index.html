@@ -1479,6 +1479,11 @@
 
   <div id="view-profile" class="view">
     <div data-help="profile"></div>
+    <div style="max-width:760px; margin:0 auto 16px; padding:12px 14px; border:1px solid #1A212B; border-radius:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;"><b>🩺 Estado de los datos de la app</b><button class="small" onclick="diagRun()">Comprobar ahora</button></div>
+      <div class="muted" style="font-size:11px; margin:4px 0 8px;">Mira qué fuentes están vivas en este dispositivo y qué secciones dependen de cada una. Úsalo cuando una pantalla salga vacía.</div>
+      <div id="pfDiagOut"></div>
+    </div>
     <div class="pf-wrap">
       <div class="pf-side">
         <div class="pf-av">👤</div>
@@ -7823,6 +7828,29 @@ async function scAnalyzeDaySoc() {
   scDayShow(`<div class="sc-lg"><span>Tendencias del día</span><span>${done.length} partidos</span></div>` + (all.length > L.length ? `<div class="muted" style="font-size:11px;">Analizo los ${L.length} primeros de ${all.length} para no saturar. Filtra por liga o favoritos arriba para elegir cuáles.</div>` : "") + `<div id="scDayIn"></div>`);
   scTrUI(document.getElementById("scDayIn"), "soccer", () => done.flatMap(e => scSocTrends(e)), "scTrResD", "scTrD", [...new Set(done.map(e => e.lg))]);
 }
+/* ===== Diagnóstico de datos: qué fuente está viva y qué secciones dependen de ella ===== */
+const DG_SEC = [["Inicio", ["hist"]], ["En vivo", ["mov"]], ["Marcadores", ["espn"]], ["Partidos y valor", ["odds"]], ["Selección del día", ["odds", "espn"]], ["Mis apuestas", ["espn"]], ["Alarmas", ["worker", "mov"]], ["Jornada", ["espn"]], ["Ligas", ["espn", "bsd"]], ["Equipos y rachas", ["espn"]], ["Jugadores", ["espn"]], ["Árbitros", ["hist"]], ["Tendencias de goles", ["tr"]], ["Rachas de jugadores", ["espn"]], ["Apercibidos", ["espn"]], ["Pregame", ["odds", "hist"]], ["Explorar mercados", ["tr"]], ["Dashboard del día", ["tr"]], ["Props de jugadores", ["espn"]], ["Backtesting", ["hist"]]];
+async function diagRun() {
+  const box = document.getElementById("pfDiagOut"); if (!box) return; box.innerHTML = `<div class="muted">Comprobando…</div>`;
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 90 ? m + " min" : Math.round(m / 60) + " h"; }, S = {};
+  try { let n = 0, lg = 0, t = 0; DD_LEAGUES.forEach(l => { try { const c = JSON.parse(localStorage.getItem(ODDS_CACHE_PREFIX + l.odds) || "null"); if (c && c.data && c.data.length) { lg++; n += c.data.length; t = Math.max(t, c.t || 0); } } catch (e) { } });
+    S.odds = !getOddsKey() ? ["bad", "Falta la clave de The Odds API"] : n ? ["ok", `${n} partidos en ${lg} ligas · actualizado hace ${ago(t)}`] : ["warn", "Hay clave pero no hay cuotas guardadas: pulsa «Actualizar cuotas» en Partidos y valor"]; } catch (e) { S.odds = ["bad", "Error: " + e.message]; }
+  try { const c = movGet(); S.mov = !movKeyGet() ? ["bad", "Falta la clave de MoviOdds"] : c && c.data && c.data.length ? ["ok", `${c.data.length} partidos de Bet365 · hace ${ago(c.t || 0)}`] : ["warn", "Hay clave pero no hay datos de Bet365 cargados (¿cuota mensual agotada?)"]; } catch (e) { S.mov = ["bad", e.message]; }
+  try { const ks = Object.keys(hbData || {}), r = ks.reduce((a, k) => a + (hbData[k] || []).length, 0); S.hist = r ? ["ok", `${r} partidos históricos en ${ks.length} ligas`] : ["bad", "Sin histórico importado: carga los CSV en Backtesting"]; } catch (e) { S.hist = ["bad", e.message]; }
+  S.tr = (getFootballKey() || getFdKey()) ? ["ok", "Hay clave de API-Football o Football-Data (o tu Worker); los datos se descargan al abrir la sección"] : ["bad", "Sin clave de API-Football ni de Football-Data ni Worker: estas secciones salen vacías"];
+  S.bsd = bsdOn() ? ["ok", "Clave de BSD o Worker presentes"] : ["warn", "Sin clave de BSD (solo afecta a proyecciones y fichas)"];
+  const px = getFdProxy();
+  if (!px) S.worker = ["bad", "No has puesto la dirección de tu Worker en ajustes"];
+  else { try { const r = await fetch(px + "/alarms/status"), j = await r.json(); S.worker = j.kvWrite === false ? ["bad", "Worker conectado pero Cloudflare KV no deja escribir: " + (j.kvError || "")] : j.error ? ["warn", "Worker conectado, pero: " + j.error] : ["ok", "Worker conectado y guardando bien"]; } catch (e) { S.worker = ["bad", "No llego a tu Worker: " + (e.message || e)]; } }
+  try { const t0 = Date.now(), j = await espnGet("esp.1/scoreboard"); S.espn = j && j.events ? ["ok", `ESPN responde (${Date.now() - t0} ms)`] : ["warn", "ESPN responde vacío"]; } catch (e) { S.espn = ["bad", "ESPN no responde: " + (e.message || e)]; }
+  const NM = { odds: "Cuotas (The Odds API)", mov: "Bet365 (MoviOdds)", hist: "Histórico importado", tr: "Resultados de liga (API-Football / Football-Data)", bsd: "BSD", worker: "Tu Worker (alarmas y nube)", espn: "ESPN (resultados, jugadores, marcadores)" }, ic = { ok: "✅", warn: "⚠️", bad: "❌" };
+  const rows = Object.keys(NM).map(k => `<tr><td>${ic[S[k][0]]}</td><td><b>${NM[k]}</b><div class="muted" style="font-size:11px;">${scEsc(S[k][1])}</div></td></tr>`).join("");
+  const sec = DG_SEC.map(([n, rq]) => { const worst = rq.some(k => S[k][0] === "bad") ? "bad" : rq.some(k => S[k][0] === "warn") ? "warn" : "ok"; return `<tr><td>${ic[worst]}</td><td>${n}</td><td class="muted" style="font-size:11px;">usa: ${rq.map(k => NM[k].split(" (")[0]).join(" + ")}</td></tr>`; }).join("");
+  box.innerHTML = `<table style="width:100%; font-size:13px; border-collapse:collapse;">${rows}</table><div style="font-weight:700; margin:14px 0 4px;">Qué secciones dependen de cada fuente</div><table style="width:100%; font-size:13px; border-collapse:collapse;">${sec}</table>
+    <div style="margin-top:10px;"><button class="small ghost" onclick="diagCopy()">Copiar informe</button></div>`;
+  window.diagTxt = Object.keys(NM).map(k => `${ic[S[k][0]]} ${NM[k]}: ${S[k][1]}`).join("\n") + "\n\n" + DG_SEC.map(([n, rq]) => `${rq.some(k => S[k][0] === "bad") ? "❌" : rq.some(k => S[k][0] === "warn") ? "⚠️" : "✅"} ${n}`).join("\n");
+}
+function diagCopy() { try { navigator.clipboard.writeText(window.diagTxt || ""); } catch (e) { } const b = document.querySelector("#pfDiagOut button"); if (b) b.textContent = "Copiado ✓"; }
 function scShow() { scSet("sport", SC.sport); clearInterval(SC.timer); SC.timer = setInterval(() => { const v = document.getElementById("view-scores"); if (v && v.classList.contains("active") && !document.hidden && SC.day === scYmd(new Date()) && !SC.cur) { Object.keys(scMem).forEach(k => delete scMem[k]); scLoad(); } }, 60000); }
 VIEW_TITLES.scores = "Marcadores";
 (function () { const sv = switchView; switchView = function (v) { sv.apply(this, arguments); if (v === "scores") { try { scShow(); } catch (e) { console.warn(e); } } }; })();
