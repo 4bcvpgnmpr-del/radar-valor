@@ -635,6 +635,20 @@
   .plc .hit { display:flex; align-items:center; gap:10px; background:#0F2A1F; border-left:3px solid #3ECF8E; border-radius:8px; padding:8px 10px; font-size:12px; } .plc .hit b.p { font-size:20px; color:#3ECF8E; } .plc .hit .bar { flex:1; height:6px; background:#1A3A2C; border-radius:3px; } .plc .hit .bar i { display:block; height:100%; background:#3ECF8E; border-radius:3px; }
   .plc .mini { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; text-align:center; font-size:10px; color:#7C8797; margin:10px 0 6px; } .plc .mini b { display:block; font-size:13px; color:#E6EAF0; }
   .plc .res { display:flex; flex-wrap:wrap; gap:3px; } .plc .res span { min-width:24px; text-align:center; font-size:11px; padding:3px 4px; border-radius:6px; background:#1A212B; color:#7C8797; } .plc .res span.y { background:#12382A; color:#3ECF8E; font-weight:700; }
+  .tm-sec{background:var(--v-card);border:1px solid var(--v-line);border-radius:14px;padding:14px;margin:12px 0}
+  .tm-sec h4{margin:0 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--v-text)}
+  .tm-sec .sub{color:var(--v-mut);font-size:11.5px;margin-bottom:8px}
+  .tm-t{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:12.5px}
+  .tm-t th{color:var(--v-mut);font-weight:500;font-size:10.5px;text-align:center;padding:0 2px}
+  .tm-t td{text-align:center;padding:7px 4px;background:#0b1017;border-radius:7px}
+  .tm-t td.l{text-align:left;background:none;color:var(--v-text);padding-left:2px}
+  .tm-t td.hot{background:#0F2A1F;color:var(--v-g);font-weight:700}
+  .tm-t td.nl{background:none}
+  .tm-big{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin:6px 0 8px}
+  .tm-big div{background:#0b1017;border-radius:10px;padding:10px}
+  .tm-big b{font-size:22px;display:block}.tm-big small{color:var(--v-mut);font-size:11px}
+  .tm-st{max-height:340px;overflow:auto}
+  .tm-st tr.me td{background:#0F2A1F;color:var(--v-g);font-weight:700}
   :root { --v-bg:#0D1117; --v-bg2:#0D1117; --v-line:#1A212B; --v-g:#3ECF8E; --v-mut:#7C8797; --v-text:#E6EAF0; --v-gsoft:#0F2A1F; --v-card:#141A23; }
 
   /* Tema claro: se invierte la paleta oscura y se devuelven a su color las imágenes */
@@ -5040,12 +5054,57 @@ function vsTeamDraw() {
 
 /* --- Fútbol: perfil de equipo (Equipo · Rival · Partido) con Registro · Tabla · Gráfico --- */
 const PJ_TMK = [["__g", "Goles", "Gol"], ["totalShots", "Remates", "Rem"], ["shotsOnTarget", "A puerta", "RaP"], ["wonCorners", "Córners", "Cór"], ["foulsCommitted", "Faltas", "Fal"], ["yellowCards", "Amarillas", "Ama"], ["redCards", "Rojas", "Roj"], ["offsides", "Fueras de juego", "FJ"], ["saves", "Paradas", "Par"], ["possessionPct", "Posesión %", "Pos"]];
+
+/* --- Fútbol: resumen de temporada del equipo (estilo DCRACKS: forma, por partido, goles, ambos marcan, córners, tabla) --- */
+const TMS_ST = {};
+function tmSumHtml(ms, tid, name) {
+  const g = ms.map(m => { const me = m.c.find(x => x.id === tid), op = m.c.find(x => x.id !== tid); if (!me || !op) return null; return { h: !!me.h, gf: me.s || 0, gc: op.s || 0, a: m.ts[tid] || {}, b: m.ts[op.id] || {} }; }).filter(Boolean);
+  if (!g.length) return "";
+  const S = { t: g, l: g.filter(x => x.h), v: g.filter(x => !x.h) }, K = ["t", "l", "v"];
+  const pct = (A, fn) => A.length ? Math.round(A.filter(fn).length / A.length * 100) : null;
+  const avg = (A, fn) => { const B = A.map(fn).filter(v => v != null && !isNaN(v)); return B.length ? B.reduce((x, y) => x + y, 0) / B.length : null; };
+  const n1 = v => v == null ? "–" : (Math.round(v * 100) / 100).toString().replace(/\.?0+$/, m => m.includes(".") ? "" : m);
+  const f2 = v => v == null ? "–" : (Math.round(v * 100) / 100).toFixed(2), f1 = v => v == null ? "–" : (Math.round(v * 10) / 10).toFixed(1);
+  const cell = (v, t, hot) => `<td class="${hot && v != null && v >= 60 ? "hot" : ""}">${v == null ? "–" : t}</td>`;
+  const row = (lb, fn, kind) => `<tr><td class="l">${lb}</td>${K.map(k => { const A = S[k]; if (kind === "p") { const v = pct(A, fn); return cell(v, v + "%", true); } const v = avg(A, fn); return cell(v, kind === "2" ? f2(v) : f1(v), false); }).join("")}</tr>`;
+  const head = `<tr><th></th><th>Total</th><th>Local</th><th>Visita</th></tr>`;
+  const mm = (lb, A, fn) => { const v = pct(A, fn); return v; };
+  const ladder = (ts, fn) => ts.map(t => `<tr><td class="l">Más de ${t}</td>${K.map(k => { const v = pct(S[k], x => fn(x) > t); return cell(v, v + "%", true); }).join("")}</tr>`).join("");
+  const two = (ts, fn, noun) => `<table class="tm-t"><tr><th></th><th>Total</th><th>Local</th><th>Visita</th><th></th><th>Total</th><th>Local</th><th>Visita</th></tr>${ts.map(t => `<tr><td class="l">Más de ${t}</td>${K.map(k => { const v = pct(S[k], x => fn(x) > t); return cell(v, v + "%", true); }).join("")}<td class="l" style="padding-left:8px;">Menos de ${t}</td>${K.map(k => { const v = pct(S[k], x => fn(x) < t); return cell(v, v + "%", true); }).join("")}</tr>`).join("")}</table>`;
+  const sec = (t, sub, body) => `<div class="tm-sec"><h4>${t}</h4><div class="sub">${sub}</div>${body}</div>`;
+  const pts = A => A.reduce((x, y) => x + (y.gf > y.gc ? 3 : y.gf === y.gc ? 1 : 0), 0);
+  const fr = (lb, A) => { const G = A.filter(x => x.gf > x.gc).length, E = A.filter(x => x.gf === x.gc).length, P = A.length - G - E, gf = A.reduce((x, y) => x + y.gf, 0), gc = A.reduce((x, y) => x + y.gc, 0); return `<tr><td class="l">${lb}</td><td>${A.length}</td><td>${G}</td><td>${E}</td><td>${P}</td><td>${gf}</td><td>${gc}</td><td>${gf - gc > 0 ? "+" : ""}${gf - gc}</td><td>${A.length ? f2(pts(A) / A.length) : "–"}</td></tr>`; };
+  const cn = x => x.a.wonCorners, ck = x => (x.a.wonCorners != null && x.b.wonCorners != null) ? x.a.wonCorners + x.b.wonCorners : null;
+  const cg = S.t.filter(x => ck(x) != null), cS = { t: cg, l: cg.filter(x => x.h), v: cg.filter(x => !x.h) };
+  const cl = ts => `<table class="tm-t"><tr><th></th><th>Total</th><th>Local</th><th>Visita</th><th></th><th>Total</th><th>Local</th><th>Visita</th></tr>${ts.map(t => `<tr><td class="l">Más de ${t}</td>${K.map(k => { const v = pct(cS[k], x => ck(x) > t); return cell(v, v + "%", true); }).join("")}<td class="l" style="padding-left:8px;">Menos de ${t}</td>${K.map(k => { const v = pct(cS[k], x => ck(x) < t); return cell(v, v + "%", true); }).join("")}</tr>`).join("")}</table>`;
+  const conv = A => { const sh = A.reduce((x, y) => x + (y.a.totalShots || 0), 0), gl = A.reduce((x, y) => x + y.gf, 0); return sh ? Math.round(gl / sh * 100) : null; };
+  const L = ["t", "l", "v"];
+  return `<div id="tmSum">
+  ${sec("Forma y resumen", `Últimos ${g.length} partidos con datos · total, local y visita`, `<table class="tm-t"><tr><th></th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts/PJ</th></tr>${fr("Local", S.l)}${fr("Visita", S.v)}${fr("Total", S.t)}</table>`)}
+  ${sec("Por partido", "Medias de " + name, `<table class="tm-t">${head}${row("Victorias", x => x.gf > x.gc, "p")}${row("Empates", x => x.gf === x.gc, "p")}${row("Goles marcados", x => x.gf, "2")}${row("Goles recibidos", x => x.gc, "2")}${row("Portería a cero", x => x.gc === 0, "p")}${row("Posesión %", x => x.a.possessionPct, "1")}${row("Remates", x => x.a.totalShots, "1")}${row("Remates a puerta", x => x.a.shotsOnTarget, "1")}<tr><td class="l">Conversión de remates</td>${K.map(k => { const v = conv(S[k]); return `<td>${v == null ? "–" : v + "%"}</td>`; }).join("")}</tr>${row("Remates rival", x => x.b.totalShots, "1")}${row("Faltas", x => x.a.foulsCommitted, "1")}${row("Fueras de juego", x => x.a.offsides, "1")}${row("Amarillas", x => x.a.yellowCards, "1")}${row("Paradas", x => x.a.saves, "1")}</table>`)}
+  ${sec("Goles marcados", "Cuántas veces marcó más de…", `<div class="tm-big"><div><b>${f2(avg(S.t, x => x.gf))}</b><small>marcados por partido</small></div><div><b>${f2(avg(S.l, x => x.gf))}</b><small>en casa</small></div><div><b>${f2(avg(S.v, x => x.gf))}</b><small>fuera</small></div></div><table class="tm-t">${head}${ladder([0.5, 1.5, 2.5, 3.5], x => x.gf)}${row("Sin marcar", x => x.gf === 0, "p")}</table>`)}
+  ${sec("Goles recibidos", "Cuántas veces recibió más de…", `<div class="tm-big"><div><b>${f2(avg(S.t, x => x.gc))}</b><small>recibidos por partido</small></div><div><b>${f2(avg(S.l, x => x.gc))}</b><small>en casa</small></div><div><b>${f2(avg(S.v, x => x.gc))}</b><small>fuera</small></div></div><table class="tm-t">${head}${ladder([0.5, 1.5, 2.5, 3.5], x => x.gc)}</table>`)}
+  ${sec("Goles del partido", "Goles de los dos equipos", two([0.5, 1.5, 2.5, 3.5, 4.5, 5.5], x => x.gf + x.gc) + `<table class="tm-t" style="margin-top:6px;">${head}${row("Ambos marcan · Sí", x => x.gf > 0 && x.gc > 0, "p")}${row("Ambos marcan · No", x => !(x.gf > 0 && x.gc > 0), "p")}</table>`)}
+  ${cg.length ? sec("Córners", `${cg.length} partidos con córners de los dos equipos`, `<table class="tm-t">${head}<tr><td class="l">A favor por partido</td>${K.map(k => `<td>${f2(avg(cS[k], x => x.a.wonCorners))}</td>`).join("")}</tr><tr><td class="l">En contra por partido</td>${K.map(k => `<td>${f2(avg(cS[k], x => x.b.wonCorners))}</td>`).join("")}</tr><tr><td class="l">Totales por partido</td>${K.map(k => `<td>${f2(avg(cS[k], ck))}</td>`).join("")}</tr></table>${cl([7.5, 8.5, 9.5, 10.5, 11.5])}`) : ""}
+  <div class="tm-sec" id="tmStand" style="display:none;"></div></div>`;
+}
+async function tmStandings(slug, tid) {
+  const host = document.getElementById("tmStand"); if (!host) return;
+  try {
+    if (!TMS_ST[slug] || Date.now() - TMS_ST[slug].t > 3600e3) { const r = await fetch(`https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`); if (!r.ok) throw 0; TMS_ST[slug] = { t: Date.now(), j: await r.json() }; }
+    const j = TMS_ST[slug].j, groups = (j.children && j.children.length ? j.children : [j]).filter(x => x.standings && (x.standings.entries || []).length);
+    const grp = groups.find(x => x.standings.entries.some(e => String(e.team.id) === String(tid))); if (!grp) return;
+    const rows = grp.standings.entries.map(e => { const st = {}; (e.stats || []).forEach(x => st[x.name] = x.value); return { id: String(e.team.id), n: e.team.displayName || e.team.name, pj: st.gamesPlayed, dg: st.pointDifferential, pts: st.points, rk: st.rank }; }).sort((a, b) => (a.rk || 99) - (b.rk || 99));
+    host.style.display = ""; host.innerHTML = `<h4>Tabla</h4><div class="sub">${grp.name || j.name || "Clasificación"} · ESPN</div><div class="tm-st"><table class="tm-t"><tr><th>#</th><th style="text-align:left;">Equipo</th><th>PJ</th><th>DG</th><th>Pts</th></tr>${rows.map((r, i) => `<tr class="${r.id === String(tid) ? "me" : ""}"><td>${r.rk || i + 1}</td><td class="l"><span style="display:inline-flex;align-items:center;gap:6px;">${vsLg(r.id)}${r.n}</span></td><td>${r.pj ?? ""}</td><td>${r.dg ?? ""}</td><td>${r.pts ?? ""}</td></tr>`).join("")}</table></div>`;
+  } catch (e) {}
+}
 function vsPjTeam(box) {
   const T = vsT, tid = T.tid; if (!T.mode) T.mode = "team";
   const tabs = box.querySelector(".vs-tabs"); if (!tabs) return; [...tabs.children].forEach(sp => { if (/🔒/.test(sp.textContent)) sp.remove(); }); while (tabs.nextSibling) tabs.nextSibling.remove();
   const ms = T.ids.map(id => prCache.get(T.slug + "|" + id)).filter(m => m && m.v === 2 && m.c && m.c.length === 2);
   const rows = ms.map(m => { const me = m.c.find(x => x.id === tid), op = m.c.find(x => x.id !== tid); if (!me || !op) return null; const a = m.ts[tid] || {}, b = m.ts[op.id] || {}, v = {}; PJ_TMK.forEach(([k]) => { const x = k === "__g" ? me.s : a[k], y = k === "__g" ? op.s : b[k]; v[k] = T.mode === "team" ? (x || 0) : T.mode === "rival" ? (y || 0) : (x || 0) + (y || 0); });
     return { d: m.d, opp: op.n, logo: vsLg(op.id), home: !!me.h, res: me.s > op.s ? "V" : me.s < op.s ? "D" : "E", sc: `${me.s}-${op.s}`, start: true, v }; }).filter(Boolean).sort((x, y) => String(y.d).localeCompare(String(x.d)));
+  box.insertAdjacentHTML("beforeend", tmSumHtml(ms, tid, T.name)); tmStandings(T.slug, tid);
   const md = document.createElement("div"); md.innerHTML = `<div class="seg" style="width:100%; margin:12px 0 4px;">${[["team", "Equipo"], ["rival", "Rival"], ["match", "Partido"]].map(([k, t]) => `<button class="seg-b ${T.mode === k ? "active" : ""}" style="flex:1;" onclick="vsT.mode='${k}'; PJ.line=null; vsTeamDraw()">${t}</button>`).join("")}</div><div class="muted" style="font-size:11.5px; margin:0 2px 6px;">${T.mode === "team" ? "Lo que hace " + T.name : T.mode === "rival" ? "Lo que consiguen sus rivales contra " + T.name : "Suma de los dos equipos en los partidos de " + T.name}</div><div id="pjHost"></div>`;
   while (md.firstChild) box.appendChild(md.firstChild); PJ.redraw = () => vsTeamDraw();
   pjDraw({ host: box.querySelector("#pjHost"), rows, mks: PJ_TMK, defMk: "totalShots", kind: "soccer", nostart: true, note: rows.length ? `${rows.length} partidos recientes con estadísticas de ESPN. No distingue primera y segunda parte ni da xG.` : "Sin partidos con estadísticas." });
