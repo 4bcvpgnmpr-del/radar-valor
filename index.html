@@ -5202,7 +5202,7 @@ function renderLive() {
   el.innerHTML = rows.map(r => {
     const hit = r.hit, hq = r.home.replace(/'/g, "\\'"), aq = r.away.replace(/'/g, "\\'"), lq = String(r.lname).replace(/'/g, "\\'");
     const cells = lv.cols.map(c => { const d = CP_COLS.find(x => x[2] === c); if (!hit) return '<div class="lvo muted">–</div>'; const key = d[1] === "home" ? hit.m.home_team : d[1] === "away" ? hit.m.away_team : d[1]; const p = cpPick(hit.m.bookmakers, d[0], key); if (!p) return '<div class="lvo muted">–</div>'; const fo = p.fair ? 1 / p.fair : null; return `<div class="lvo">${fo ? `<div class="cf"><i class="ic">B</i>${fo.toFixed(2)}</div>` : ""}<div class="cb ${p.ev != null && p.ev >= 0.02 ? "v" : ""}"><i class="ic b3">365</i>${p.price.toFixed(2)}</div></div>`; }).join("");
-    return `<div class="lvr" style="${grid}" onclick="${r.kind === "af" ? `openMatchSheet('${hq}', '${aq}', '${r.id}', '${lq}')` : ""}"><div class="lvl"><span class="lvlive">${["FT", "AET", "PEN"].includes(r.st) ? "FIN" : "LIVE"}</span><span class="lvfl">${r.flag}</span><span class="lvcode">${r.code}</span></div>
+    return `<div class="lvr" style="${grid}" onclick="${r.kind === "af" ? `openMatchSheet('${hq}', '${aq}', '${r.id}', '${lq}')` : r.kind === "esp" ? `lvEspnOpen('${r.f._id}')` : ""}"><div class="lvl"><span class="lvlive">${["FT", "AET", "PEN"].includes(r.st) ? "FIN" : "LIVE"}</span><span class="lvfl">${r.flag}</span><span class="lvcode">${r.code}</span></div>
       <div class="lvm"><div class="lvt"><span class="n">${r.hl ? `<img src="${r.hl}" />` : ""}${r.home}</span><span class="vs">vs</span><span class="n r">${r.away}${r.al ? `<img src="${r.al}" />` : ""}</span></div><div class="lvs">${r.gh} - ${r.ga}</div><div class="lvst">${stTxt(r)}</div><div><button class="small ghost" onclick="event.stopPropagation();vsOpenMatch(this.dataset.h,this.dataset.a,'',this)" data-h="${String(r.home).replace(/"/g,'&quot;')}" data-a="${String(r.away).replace(/"/g,'&quot;')}">Ver partido →</button> <button class="small ghost" onclick="event.stopPropagation();alQuick('', this.dataset.h, this.dataset.a, '')" data-h="${String(r.home).replace(/"/g,'&quot;')}" data-a="${String(r.away).replace(/"/g,'&quot;')}" title="Crear una alarma para este partido">🔔 Alarma</button> <button class="small ghost" onclick="event.stopPropagation();aiMatchBy(this.dataset.h,this.dataset.a)" data-h="${String(r.home).replace(/"/g,'&quot;')}" data-a="${String(r.away).replace(/"/g,'&quot;')}" title="La IA analiza este partido">🤖 IA</button> <button class="small ghost" onclick="event.stopPropagation();lvAvg(this)" data-h="${String(r.home).replace(/"/g,'&quot;')}" data-a="${String(r.away).replace(/"/g,'&quot;')}">Medias BSD</button><div class="lvavg muted" style="font-size:11px; margin-top:4px;"></div></div>${r.kind === "af" ? lvTimeline(r) : ""}${lvStats(r)}</div>${cells}</div>`;
   }).join("") || '<div class="muted" style="padding:20px; text-align:center;">Ningún partido con estos filtros.</div>';
 }
@@ -5232,9 +5232,16 @@ async function lvEspnLive() {
   const seen = new Set();
   return [...prev, ...ev].filter(e => { if (seen.has(e.id) || e.state !== "in") return false; seen.add(e.id); return true; }).map(e => {
     const mm = /(\d+)/.exec(e.clock || e.det || ""), ht = /half|descanso/i.test(e.det) && !/1st|2nd/i.test(e.det);
-    return { _espn: true, league: { id: e.slug || "espn", name: e.lg, flag: null }, teams: { home: { name: e.h, logo: e.hl, id: e.hid }, away: { name: e.a, logo: e.al, id: e.aid } },
+    (window.lvEsp = window.lvEsp || {})[e.id] = e;
+    return { _espn: true, _id: e.id, league: { id: e.slug || "espn", name: e.lg, flag: null }, teams: { home: { name: e.h, logo: e.hl, id: e.hid }, away: { name: e.a, logo: e.al, id: e.aid } },
       goals: { home: +e.hs || 0, away: +e.as || 0 }, fixture: { status: { elapsed: ht ? 45 : mm ? +mm[1] : null, short: ht ? "HT" : "LIVE" }, date: new Date(e.t).toISOString() }, events: [] };
   });
+}
+function lvEspnOpen(id) {
+  const e = (window.lvEsp || {})[id]; if (!e) return;
+  switchView("scores");
+  if (!SC.ev.find(x => x.id === id)) SC.ev.unshift(e);
+  scOpen(id);
 }
 async function loadLiveScores() {
   const footballKey = getFootballKey();
