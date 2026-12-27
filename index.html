@@ -735,6 +735,19 @@
   .sc-dots em { font-style:normal; font-size:12px; font-weight:700; margin-left:8px; white-space:nowrap; }
   .sc-flt { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:8px 0; font-size:12px; color:#9AA5B1; }
   .sc-flt select { background:#141A23; color:#E6EAF0; border:1px solid #1A212B; border-radius:8px; padding:5px 8px; }
+
+#lwBox { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 99999; width: min(440px, 94vw); pointer-events: none; }
+.lwc { pointer-events: auto; position: relative; overflow: hidden; margin-bottom: 10px; border-radius: 18px; padding: 14px 16px 14px 14px; display: flex; gap: 12px; align-items: center; color: #fff; cursor: pointer; box-shadow: 0 12px 40px rgba(0,0,0,.45); background: linear-gradient(135deg, #0E7A4B, #1FB26D); animation: lwIn .6s cubic-bezier(.2,1.4,.4,1) both; }
+.lwc.red { background: linear-gradient(135deg, #8E1B22, #E5484D); } .lwc.bet { background: linear-gradient(135deg, #6B4E00, #E5A93D); } .lwc.info { background: linear-gradient(135deg, #243044, #3A4A66); }
+.lwc.out { animation: lwOut .4s ease-in both; }
+.lwc .lwi { font-size: 38px; line-height: 1; animation: lwSpin 1.1s ease-out both; } .lwc .lwt { font-weight: 800; font-size: 16px; } .lwc .lws { font-size: 13px; opacity: .92; margin-top: 2px; } .lwc .lwx { margin-left: auto; opacity: .7; font-size: 18px; }
+.lwc::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%); transform: translateX(-120%); animation: lwShine 1.4s .5s ease-out 1 both; }
+.lwp { position: absolute; top: 40%; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation: lwConf 1.4s ease-out forwards; }
+@keyframes lwIn { 0% { transform: translateY(-140%) scale(.8); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes lwOut { to { transform: translateY(-120%); opacity: 0; } }
+@keyframes lwSpin { 0% { transform: scale(.2) rotate(-360deg); } 70% { transform: scale(1.35) rotate(15deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes lwShine { to { transform: translateX(120%); } }
+@keyframes lwConf { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
 </style>
 </head>
 <body>
@@ -1054,6 +1067,7 @@
       <button class="sc-chip" id="scFavB" onclick="scSet('fav',!SC.fav)">☆ Favoritos</button>
       <button class="sc-chip" id="scOddB" onclick="scSet('odds',!SC.odds)">💰 Cuotas</button>
       <button class="sc-chip" onclick="scLoad(true)" title="Actualizar">↻</button>
+      <button class="sc-chip" id="lwChip" onclick="lwToggle()" title="Aviso animado cuando haya gol en tus partidos favoritos o en partidos donde tengas apuesta">🔔 Avisos de gol</button>
       <button class="sc-chip" onclick="switchView('live')" title="Cuotas y estadísticas en directo de Bet365">📡 Bet365 en vivo</button>
       <button class="sc-chip" onclick="switchView('jorn')" title="Medias de goles, córners y tarjetas de cada partido">📊 Medias de la jornada</button>
     </div>
@@ -7697,7 +7711,7 @@ function scParse(e, sport, lg, slug) {
   const c = (e.competitions || [])[0] || {}, cp = c.competitors || [], h = cp.find(x => x.homeAway === "home") || cp[0] || {}, a = cp.find(x => x.homeAway === "away") || cp[1] || {}, s = e.status || {}, t = s.type || {};
   const nm = x => (x.team && (x.team.displayName || x.team.shortDisplayName || x.team.name)) || "";
   return { id: String(e.id), sport, slug, lg: lg || "Otras ligas", t: Date.parse(e.date), state: t.state || "pre", det: t.shortDetail || t.detail || "", clock: s.displayClock || "", per: s.period || 0,
-    h: nm(h), a: nm(a), hid: h.team && h.team.id, aid: a.team && a.team.id, hs: h.score, as: a.score, hl: h.team && h.team.logo, al: a.team && a.team.logo, odds: (c.odds || [])[0] || null, name: e.name || "" };
+    h: nm(h), a: nm(a), hid: h.team && h.team.id, aid: a.team && a.team.id, hs: h.score, as: a.score, hl: h.team && h.team.logo, al: a.team && a.team.logo, odds: (c.odds || [])[0] || null, name: e.name || "", dt: c.details || [] };
 }
 /* ESPN no dice la liga en el listado "all": la sacamos del id de liga (uid ...~l:740~...) y de un mapa id -> liga que se construye una sola vez
    preguntando a las ligas que ya usa la app (se guarda en el móvil). */
@@ -7972,6 +7986,51 @@ function diagCopy() { try { navigator.clipboard.writeText(window.diagTxt || "");
 function scShow() { scSet("sport", SC.sport); clearInterval(SC.timer); SC.timer = setInterval(() => { const v = document.getElementById("view-scores"); if (v && v.classList.contains("active") && !document.hidden && SC.day === scYmd(new Date()) && !SC.cur) { Object.keys(scMem).forEach(k => delete scMem[k]); scLoad(); } }, 60000); }
 VIEW_TITLES.scores = "Marcadores";
 (function () { const sv = switchView; switchView = function (v) { sv.apply(this, arguments); if (v === "scores") { try { scShow(); } catch (e) { console.warn(e); } } }; })();
+
+/* ===== Avisos animados: gol / roja / final en tus partidos favoritos o con apuesta ===== */
+const LW = { last: {}, done: {}, q: [], showing: false, timer: null, ready: false };
+const lwOn = () => { try { return localStorage.getItem("radar-lw-on") !== "0"; } catch (e) { return true; } };
+function lwChipDraw() { const b = document.getElementById("lwChip"); if (b) b.classList.toggle("on", lwOn()), b.textContent = lwOn() ? "🔔 Avisos de gol: sí" : "🔕 Avisos de gol: no"; }
+function lwToggle() { const on = !lwOn(); try { localStorage.setItem("radar-lw-on", on ? "1" : "0"); } catch (e) { } lwChipDraw(); if (on) { try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) { } lwShow({ k: "goal", icon: "🔔", t: "Avisos activados", s: "Te avisaré de goles y rojas en tus partidos favoritos (⭐) y en los que tengas apuesta." }); lwStart(); } }
+function lwBeep() { try { const A = window.AudioContext || window.webkitAudioContext, c = new A(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.type = "triangle"; const t = c.currentTime; o.frequency.setValueAtTime(660, t); o.frequency.setValueAtTime(880, t + .12); o.frequency.setValueAtTime(1100, t + .24); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.18, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .5); o.start(t); o.stop(t + .55); } catch (e) { } }
+function lwShow(a) { LW.q.push(a); if (!LW.showing) lwNext(); }
+function lwNext() {
+  const a = LW.q.shift(); if (!a) { LW.showing = false; return; } LW.showing = true;
+  let box = document.getElementById("lwBox"); if (!box) { box = document.createElement("div"); box.id = "lwBox"; document.body.appendChild(box); }
+  const el = document.createElement("div"); el.className = "lwc " + (a.k === "red" ? "red" : a.k === "bet" ? "bet" : a.k === "info" ? "info" : ""); el.innerHTML = `<div class="lwi">${a.icon}</div><div><div class="lwt">${a.t}</div><div class="lws">${a.s || ""}</div></div><div class="lwx">✕</div>`;
+  if (a.k !== "info") { const cl = a.k === "red" ? ["#fff", "#FFB4B6", "#E5484D"] : a.k === "bet" ? ["#fff", "#FFE3A3", "#E5A93D"] : ["#fff", "#B8F5D2", "#3ECF8E", "#F2D9A0"]; for (let i = 0; i < 26; i++) { const p = document.createElement("i"); p.className = "lwp"; p.style.left = (35 + Math.random() * 30) + "%"; p.style.background = cl[i % cl.length]; p.style.setProperty("--x", (Math.random() * 360 - 180) + "px"); p.style.setProperty("--y", (Math.random() * 120 - 60) + "px"); p.style.setProperty("--r", (Math.random() * 720 - 360) + "deg"); p.style.animationDelay = (Math.random() * .25) + "s"; el.appendChild(p); } }
+  box.appendChild(el); lwBeep(); try { navigator.vibrate && navigator.vibrate([180, 80, 180]); } catch (e) { }
+  const close = () => { if (el.dataset.c) return; el.dataset.c = 1; el.classList.add("out"); setTimeout(() => { el.remove(); lwNext(); }, 420); }; el.onclick = close; setTimeout(close, a.ms || 7000);
+  if (a.sys !== false) { try { alPush(a.t.replace(/<[^>]+>/g, ""), String(a.s || "").replace(/<[^>]+>/g, ""), true); } catch (e) { } }
+}
+function lwTest() { lwShow({ k: "goal", icon: "⚽", t: "¡GOL del Arsenal!", s: "Saka 63' · Arsenal 2 - 1 Chelsea", sys: false }); lwShow({ k: "bet", icon: "🎯", t: "¡Tu apuesta se cumple!", s: "Arsenal vs Chelsea · Más de 2.5 goles", sys: false }); }
+function lwRelevant(e) {
+  const out = { fav: false, legs: [] }, nm = x => typeof msNorm === "function" ? msNorm(x) : String(x).toLowerCase(), near = (a, b) => a && b && (a === b || a.includes(b) || b.includes(a)), h = nm(e.h), a = nm(e.a);
+  try { if (scFavGet()[e.id]) out.fav = true; } catch (x) { }
+  try { getFavorites().forEach(t => { const n = nm(t); if (near(n, h) || near(n, a)) out.fav = true; }); } catch (x) { }
+  try { const d = habGet(); (d.bets || []).filter(b => !b.res && b.legs && b.t > Date.now() - 9 * 864e5).forEach(b => b.legs.forEach(l => { if (l.res) return; const [lh, la] = betTeams(l.partido), x = nm(lh), y = nm(la); if (y ? ((near(x, h) && near(y, a)) || (near(x, a) && near(y, h))) : (near(x, h) || near(x, a))) out.legs.push({ b, l }); })); } catch (x) { }
+  return out;
+}
+const lwMono = m => { const t = betPlain(m); return /\b(mas|over)\b|ambos marcan|btts/.test(t) && !/\b(menos|under)\b|\bno\b|sin /.test(t) && !/\b(1t|ht|2t)\b|parte|mitad/.test(t); };
+function lwGoalInfo(e) { const g = (e.dt || []).filter(d => d.scoringPlay).pop(); if (!g) return ""; const p = g.athletesInvolved && g.athletesInvolved[0], mn = g.clock && g.clock.displayValue; return `${p ? p.displayName : ""}${mn ? " " + mn : ""}`.trim(); }
+async function lwPoll() {
+  if (!lwOn() || document.hidden) return;
+  let evs = []; try { const y = scYmd(new Date()), a = await scFetchDay("soccer", y); evs = a.slice(); if (new Date().getHours() < 5) evs = evs.concat(await scFetchDay("soccer", scYmd(new Date(Date.now() - 864e5))).catch(() => [])); } catch (e) { return; }
+  const first = !LW.ready; LW.ready = true;
+  for (const e of evs) {
+    const prev = LW.last[e.id], cur = { st: e.state, hs: +e.hs || 0, as: +e.as || 0, rc: (e.dt || []).filter(d => d.redCard).length }; LW.last[e.id] = cur;
+    if (!prev || first) continue; const rel = lwRelevant(e); if (!rel.fav && !rel.legs.length) continue;
+    const sc = `${e.h} ${cur.hs} - ${cur.as} ${e.a}`, mine = rel.legs.length ? `<br>🎯 Tienes apuesta aquí: ${rel.legs.map(x => x.l.mercado).slice(0, 2).join(" · ")}` : "";
+    if (cur.hs + cur.as > prev.hs + prev.as) { const who = cur.hs > prev.hs ? e.h : e.a, inf = lwGoalInfo(e); lwShow({ k: "goal", icon: "⚽", t: `¡GOL de ${who}!`, s: `${inf ? inf + " · " : ""}${sc}${mine}` }); }
+    else if (cur.hs + cur.as < prev.hs + prev.as) lwShow({ k: "info", icon: "🧐", t: "Gol anulado (VAR)", s: sc });
+    if (cur.rc > prev.rc) lwShow({ k: "red", icon: "🟥", t: "¡Tarjeta roja!", s: sc });
+    if (prev.st === "pre" && cur.st === "in") lwShow({ k: "info", icon: "▶️", t: "Empieza el partido", s: `${e.h} vs ${e.a}`, ms: 5000 });
+    if (prev.st === "in" && cur.st === "post") { lwShow({ k: "info", icon: "🏁", t: "Final del partido", s: sc, ms: 6000 }); try { setTimeout(() => betAutoGrade(true), 90000); } catch (x) { } }
+    rel.legs.forEach(({ b, l }) => { const key = b.t + "|" + l.mercado + "|" + e.id; if (LW.done[key] || !lwMono(l.mercado)) return; let g = null; try { g = betGradeText(l.mercado, { h: e.h, a: e.a, hg: cur.hs, ag: cur.as, hh: null, ha: null }); } catch (x) { } if (g === "w") { LW.done[key] = 1; lwShow({ k: "bet", icon: "🎯", t: "¡Tu apuesta se cumple!", s: `${e.h} vs ${e.a} · ${l.mercado}<br>${sc}`, ms: 9000 }); } });
+  }
+}
+function lwStart() { lwChipDraw(); if (LW.timer) return; LW.timer = setInterval(lwPoll, 45000); setTimeout(lwPoll, 3000); }
+document.addEventListener("DOMContentLoaded", () => setTimeout(lwStart, 5000)); setTimeout(lwChipDraw, 1500);
 </script>
 </body>
 </html>
