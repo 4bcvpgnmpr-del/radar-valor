@@ -1839,6 +1839,7 @@
       <div class="panel" style="text-align:center;"><div style="font-size:18px; font-weight:700;">🔮 Predicciones de hoy</div><div class="muted" style="font-size:12.5px; margin-top:4px;">Resultado, goles esperados, bajas, quién juega en casa y qué jugadores pueden marcar, rematar o ver tarjeta. Se calcula con los últimos partidos de cada equipo (ESPN, gratis).</div></div>
       <div id="hoyDays" class="sc-tab2" style="justify-content:center; margin-top:10px;"></div>
       <div id="hoyLgs" class="sc-tab2" style="margin-top:0;"></div>
+      <div id="hoyLearn" style="margin-top:8px;"></div>
       <div id="hoyBar" style="margin:6px 0;"></div>
       <div id="hoyList"></div>
     </div>
@@ -8484,14 +8485,15 @@ function pjFbOpen(slug, tid, pid) { vsPlayer(slug, tid, pid); }
 /* ===== Predicciones de hoy: resultado, goles esperados, bajas, local/visitante y jugadores clave (todo con ESPN, gratis) ===== */
 const HOY_LGS = [["Premier League", "eng.1"], ["LaLiga", "esp.1"], ["LaLiga 2", "esp.2"], ["Serie A", "ita.1"], ["Bundesliga", "ger.1"], ["Ligue 1", "fra.1"], ["Champions League", "uefa.champions"], ["Europa League", "uefa.europa"], ["Conference League", "uefa.europa.conf"], ["Eredivisie", "ned.1"], ["Primeira Liga", "por.1"], ["Championship", "eng.2"], ["Serie B", "ita.2"], ["Bundesliga 2", "ger.2"], ["Ligue 2", "fra.2"], ["Copa del Rey", "esp.copa_del_rey"], ["FA Cup", "eng.fa"], ["Copa de la Liga", "eng.league_cup"], ["Süper Lig", "tur.1"], ["Pro League", "bel.1"], ["Premiership", "sco.1"], ["Brasileirão", "bra.1"], ["Liga Argentina", "arg.1"], ["MLS", "usa.1"], ["Liga MX", "mex.1"], ["Libertadores", "conmebol.libertadores"]];
 const HOY = { day: 0, lg: "all", evs: [], an: {}, open: {}, busy: false, inj: {} };
-function hoyShow() { if (!HOY.evs.length && !HOY.busy) hoyLoad(); else hoyDraw(); }
+function hoyShow() { if (!HOY.evs.length && !HOY.busy) hoyLoad(); else hoyDraw(); hoyLearnDraw(); hoySettle().then(hoyLearnDraw).catch(() => { }); }
+async function hoyAuto() { if (!hoyAutoOn() || HOY.day !== 0 || HOY.auto) return; HOY.auto = true; const l = HOY.evs.filter(e => e.state === "pre" && !HOY.an[e.id]).slice(0, 10); await scPool(l, 2, async e => { try { await hoyRun(e.id, true); } catch (x) { } }); hoyDraw(); }
 async function hoyLoad() {
   HOY.busy = true; HOY.evs = []; HOY.open = {}; const L = document.getElementById("hoyList"); if (L) L.innerHTML = `<div class="muted" style="text-align:center; padding:30px;">Buscando partidos…</div>`; hoyDraw(true);
   try { for (let k = 0; k < 20 && typeof scYmd !== "function"; k++) await new Promise(r => setTimeout(r, 300));
     const ds = scYmd(new Date(Date.now() + HOY.day * 864e5)), res = await scPool(HOY_LGS, 6, async ([nm, sl]) => { const j = await scGet(SC_BASE + `soccer/${sl}/scoreboard?dates=${ds}&limit=100`); return (j.events || []).map(e => { const p = scParse(e, "soccer", nm, sl), c = (e.competitions || [])[0] || {}; p.venue = (c.venue && c.venue.fullName) || ""; return p; }); });
     HOY.evs = res.flat().filter(Boolean).filter((e, i, a) => a.findIndex(x => x.id === e.id) === i).sort((a, b) => a.t - b.t);
   } catch (e) { }
-  HOY.busy = false; hoyDraw();
+  HOY.busy = false; hoyDraw(); hoyAuto();
 }
 function hoyDay(d) { HOY.day = d; HOY.lg = "all"; hoyLoad(); }
 function hoyLg(l) { HOY.lg = l; hoyDraw(); }
@@ -8510,37 +8512,89 @@ async function hoyAll() {
   await scPool(list, 3, async e => { try { await hoyRun(e.id, true); } catch (x) { } hoyDraw(); }); HOY.busy = false; hoyDraw();
 }
 const hoyPct = v => Math.round(v * 100);
-function hoyChips(a) { return `<div class="hy-s"><span>1X2 <b>${hoyPct(a.p1)}</b>·<b>${hoyPct(a.px)}</b>·<b>${hoyPct(a.p2)}</b></span><span>Goles esp. <b>${a.lh.toFixed(1)}</b>-<b>${a.la.toFixed(1)}</b></span><span>+2,5 <b>${hoyPct(a.o25)}%</b></span><span>Ambos marcan <b>${hoyPct(a.btts)}%</b></span></div>`; }
+function hoyChips(a, e) { const lg = e && hoyLogGet().find(x => x.id === e.id), r = lg && lg.r, ok = r ? ((lg.p1 >= lg.px && lg.p1 >= lg.p2 ? 1 : lg.p2 >= lg.px ? 2 : 0) === (r.hs > r.as ? 1 : r.hs < r.as ? 2 : 0)) : null; return `<div class="hy-s">${r ? `<span style="background:${ok ? "#0F2A1F" : "#3a1515"};">${ok ? "✅" : "❌"} Resultado real <b style="color:${ok ? "#3ECF8E" : "#ff6b6b"};">${r.hs}-${r.as}</b></span>` : ""}<span>1X2 <b>${hoyPct(a.p1)}</b>·<b>${hoyPct(a.px)}</b>·<b>${hoyPct(a.p2)}</b></span><span>Goles esp. <b>${a.lh.toFixed(1)}</b>-<b>${a.la.toFixed(1)}</b></span><span>+2,5 <b>${hoyPct(a.o25)}%</b></span><span>Ambos marcan <b>${hoyPct(a.btts)}%</b></span></div>`; }
 function hoyCard(e) {
   const a = HOY.an[e.id], op = HOY.open[e.id], t = new Date(e.t), live = e.state === "in", post = e.state === "post";
   const mid = post || live ? `<b>${e.hs ?? 0} - ${e.as ?? 0}</b>${live ? '<span style="color:#ff6b6b;">● ' + scEsc(e.clock || "en vivo") + "</span>" : "final"}` : `<b>${t.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</b>${scEsc(e.lg.length > 12 ? e.lg.slice(0, 11) + "…" : e.lg)}`;
-  return `<div class="hy-c" id="hy-${e.id}"><div class="hy-h" onclick="hoyToggle('${e.id}')"><div class="t">${vsLg(e.hid)}<span>${scEsc(e.h)}</span></div><div class="m">${mid}</div><div class="t r"><span>${scEsc(e.a)}</span>${vsLg(e.aid)}</div></div>${a && !a.err ? hoyChips(a) : ""}${op ? `<div id="hyb-${e.id}">${a ? (a.err ? `<div class="muted" style="padding:10px;">${scEsc(a.err)}</div>` : hoyBody(e, a)) : '<div class="muted" style="text-align:center; padding:18px;">Analizando los últimos partidos de los dos equipos…</div>'}</div>` : ""}</div>`;
+  return `<div class="hy-c" id="hy-${e.id}"><div class="hy-h" onclick="hoyToggle('${e.id}')"><div class="t">${vsLg(e.hid)}<span>${scEsc(e.h)}</span></div><div class="m">${mid}</div><div class="t r"><span>${scEsc(e.a)}</span>${vsLg(e.aid)}</div></div>${a && !a.err ? hoyChips(a, e) : ""}${op ? `<div id="hyb-${e.id}">${a ? (a.err ? `<div class="muted" style="padding:10px;">${scEsc(a.err)}</div>` : hoyBody(e, a)) : '<div class="muted" style="text-align:center; padding:18px;">Analizando los últimos partidos de los dos equipos…</div>'}</div>` : ""}</div>`;
 }
 async function hoyToggle(id) {
   HOY.open[id] = !HOY.open[id]; hoyDraw(); if (HOY.open[id] && !HOY.an[id]) { const e = HOY.evs.find(x => x.id === id); try { await hoyRun(id); } catch (x) { } hoyDraw(); }
 }
 async function hoyRun(id, quiet) {
   const e = HOY.evs.find(x => x.id === id); if (!e || HOY.an[id]) return;
-  try { HOY.an[id] = await hoyAnalyze(e); } catch (x) { HOY.an[id] = { err: "No se pudo analizar este partido: " + (x && x.message || x) }; }
+  try { HOY.an[id] = await hoyAnalyze(e); try { hoyLogAdd(e, HOY.an[id]); hoyLearnDraw(); } catch (x) { } } catch (x) { HOY.an[id] = { err: "No se pudo analizar este partido: " + (x && x.message || x) }; }
 }
-function hoyModel(H, A) {
+function hoyCore(lh, la) {
+  const pm = (l, k) => Math.exp(-l) * Math.pow(l, k) / [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800][k], N = 10, P = []; let tot = 0;
+  for (let i = 0; i < N; i++) { P[i] = []; for (let j = 0; j < N; j++) { P[i][j] = pm(lh, i) * pm(la, j); tot += P[i][j]; } }
+  let p1 = 0, px = 0, p2 = 0, o15 = 0, o25 = 0, o35 = 0, btts = 0; const top = [];
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const q = P[i][j] / tot; if (i > j) p1 += q; else if (i === j) px += q; else p2 += q; if (i + j > 1) o15 += q; if (i + j > 2) o25 += q; if (i + j > 3) o35 += q; if (i > 0 && j > 0) btts += q; top.push([i, j, q]); }
+  top.sort((x, y) => y[2] - x[2]); return { p1, px, p2, o15, o25, o35, btts, top: top.slice(0, 4) };
+}
+function hoyModel(H, A, cal) {
+  cal = cal || { kh: 1, ka: 1, kd: 1, kg: 1, ky: 1, n: 0 };
   const wv = i => Math.pow(0.9, i), wa = (arr, f) => { let s = 0, w = 0; arr.forEach((x, i) => { const v = f(x); if (v == null || isNaN(v)) return; s += v * wv(i); w += wv(i); }); return w ? s / w : null; };
   const all = H.concat(A), mu = all.length ? all.reduce((x, y) => x + y.me.s + y.op.s, 0) / (2 * all.length) : 1.3, K = 3;
   const sh = (v, n) => v == null ? mu : (v * n + mu * K) / (n + K);
   const hh = H.filter(x => x.me.h), aa = A.filter(x => !x.me.h);
   const blend = (arr, sub, f) => { const g = wa(arr, f), l = sub.length >= 3 ? wa(sub, f) : null; return sh(l != null ? 0.5 * g + 0.5 * l : g, arr.length); };
   const attH = blend(H, hh, x => x.me.s), defH = blend(H, hh, x => x.op.s), attA = blend(A, aa, x => x.me.s), defA = blend(A, aa, x => x.op.s);
-  let lh = attH * defA / mu * 1.05, la = attA * defH / mu * 0.96; lh = Math.min(Math.max(lh, 0.25), 4.2); la = Math.min(Math.max(la, 0.2), 4);
-  const pm = (l, k) => Math.exp(-l) * Math.pow(l, k) / [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800][k], N = 10, P = []; let tot = 0;
-  for (let i = 0; i < N; i++) { P[i] = []; for (let j = 0; j < N; j++) { P[i][j] = pm(lh, i) * pm(la, j); tot += P[i][j]; } }
-  let p1 = 0, px = 0, p2 = 0, o15 = 0, o25 = 0, o35 = 0, btts = 0; const top = [];
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const q = P[i][j] / tot; if (i > j) p1 += q; else if (i === j) px += q; else p2 += q; if (i + j > 1) o15 += q; if (i + j > 2) o25 += q; if (i + j > 3) o35 += q; if (i > 0 && j > 0) btts += q; top.push([i, j, q]); }
-  top.sort((x, y) => y[2] - x[2]); return { lh, la, p1, px, p2, o15, o25, o35, btts, top: top.slice(0, 4), mu, n: [H.length, A.length] };
+  let lhr = attH * defA / mu * 1.05, lar = attA * defH / mu * 0.96; lhr = Math.min(Math.max(lhr, 0.25), 4.2); lar = Math.min(Math.max(lar, 0.2), 4);
+  const lh = Math.min(Math.max(lhr * cal.kh, 0.25), 4.2), la = Math.min(Math.max(lar * cal.ka, 0.2), 4), c = hoyCore(lh, la), pxc = c.px;
+  if (cal.kd !== 1) { const px = Math.min(pxc * cal.kd, 0.6), r = (1 - px) / (1 - pxc); c.p1 *= r; c.p2 *= r; c.px = px; }
+  return { lh, la, lhr, lar, pxc, ...c, mu, n: [H.length, A.length], cal };
 }
-function hoyPlayers(ms, tid, factor, out) {
+/* --- Aprendizaje: guarda cada predicción, la compara con el resultado real y ajusta el modelo --- */
+const HOY_LOG_KEY = "radar-hoy-log";
+function hoyLogGet() { try { return JSON.parse(localStorage.getItem(HOY_LOG_KEY) || "[]"); } catch (e) { return []; } }
+function hoyLogSave(l) { try { localStorage.setItem(HOY_LOG_KEY, JSON.stringify(l.slice(-800))); } catch (e) { } }
+function hoyLogAdd(e, a) {
+  if (e.state !== "pre" || e.t < Date.now() - 6e4) return; const l = hoyLogGet(); if (l.some(x => x.id === e.id)) return;
+  const pk = (arr, key, n) => arr.slice().sort((x, y) => y[key] - x[key]).slice(0, n).map(p => ({ i: p.i, n: p.n, v: +p[key].toFixed(3) }));
+  l.push({ id: e.id, slug: e.slug, lg: e.lg, t: e.t, h: e.h, a: e.a, hid: String(e.hid), aid: String(e.aid), lhr: +a.lhr.toFixed(3), lar: +a.lar.toFixed(3), lh: +a.lh.toFixed(3), la: +a.la.toFixed(3), pxc: +a.pxc.toFixed(3), p1: +a.p1.toFixed(3), px: +a.px.toFixed(3), p2: +a.p2.toFixed(3), o15: +a.o15.toFixed(3), o25: +a.o25.toFixed(3), btts: +a.btts.toFixed(3), pg: pk(a.plH, "pgr", 3).concat(pk(a.plA, "pgr", 3)), py: pk(a.plH, "pycr", 2).concat(pk(a.plA, "pycr", 2)), top: a.top[0].slice(0, 2) });
+  hoyLogSave(l);
+}
+let hoySetBusy = false;
+async function hoySettle() {
+  if (hoySetBusy) return; hoySetBusy = true;
+  try { const l = hoyLogGet(), due = l.filter(x => !x.r && !x.x && x.t < Date.now() - 3 * 36e5).slice(0, 15); if (!due.length) return;
+    await scPool(due, 3, async x => { try { const su = await espnGet(`${x.slug}/summary?event=${x.id}`), st = su.header && su.header.competitions && su.header.competitions[0] && su.header.competitions[0].status && su.header.competitions[0].status.type;
+      if (st ? !st.completed : x.t > Date.now() - 4 * 36e5) { if (x.t < Date.now() - 4 * 864e5) x.x = 1; return; } const m = prCompact(su), h = m.c.find(c => c.id === x.hid), a = m.c.find(c => c.id === x.aid); if (!h || !a) { x.x = 1; return; }
+      x.r = { hs: h.s, as: a.s, sc: m.pl.filter(p => p.k.totalGoals > 0).map(p => p.i), yc: m.pl.filter(p => p.k.yellowCards > 0).map(p => p.i) }; } catch (e) { } });
+    hoyLogSave(l); } finally { hoySetBusy = false; }
+}
+function hoyStats(slug) {
+  const S = hoyLogGet().filter(x => x.r && (!slug || x.slug === slug)); const n = S.length; if (!n) return { n: 0 };
+  const res = x => x.r.hs > x.r.as ? 1 : x.r.hs < x.r.as ? 2 : 0, pick = x => x.p1 >= x.px && x.p1 >= x.p2 ? 1 : x.p2 >= x.px ? 2 : 0, sum = (f) => S.reduce((a, x) => a + f(x), 0);
+  const hg = sum(x => x.r.hs), ag = sum(x => x.r.as), rh = sum(x => x.lhr), ra = sum(x => x.lar), dr = sum(x => res(x) === 0 ? 1 : 0), pxc = sum(x => x.pxc);
+  const pgN = sum(x => x.pg.length), pgH = sum(x => x.pg.filter(p => x.r.sc.includes(p.i)).length), pgE = sum(x => x.pg.reduce((a, p) => a + p.v, 0)), pyN = sum(x => x.py.length), pyH = sum(x => x.py.filter(p => x.r.yc.includes(p.i)).length), pyE = sum(x => x.py.reduce((a, p) => a + p.v, 0));
+  const bk = [[0, .4], [.4, .5], [.5, .6], [.6, 1.01]].map(([lo, hi]) => { const L = S.filter(x => { const m = Math.max(x.p1, x.px, x.p2); return m >= lo && m < hi; }); return { lo, hi, n: L.length, hit: L.length ? L.filter(x => pick(x) === res(x)).length / L.length : null, exp: L.length ? L.reduce((a, x) => a + Math.max(x.p1, x.px, x.p2), 0) / L.length : null }; });
+  return { n, hg, ag, rh, ra, dr, pxc, acc: sum(x => pick(x) === res(x) ? 1 : 0) / n, o25: sum(x => (x.o25 >= 0.5) === (x.r.hs + x.r.as > 2) ? 1 : 0) / n, btts: sum(x => (x.btts >= 0.5) === (x.r.hs > 0 && x.r.as > 0) ? 1 : 0) / n, err: sum(x => Math.abs(x.lh + x.la - x.r.hs - x.r.as)) / n, pgN, pgH, pgE, pyN, pyH, pyE, bk, exact: sum(x => x.top[0] === x.r.hs && x.top[1] === x.r.as ? 1 : 0) / n };
+}
+function hoyCal(slug) {
+  const g = hoyStats(), l = hoyStats(slug), W = (st, key) => st.n ? st : null, st = l.n >= 10 ? l : g; if (!st.n || st.n < 8) return { kh: 1, ka: 1, kd: 1, kg: 1, ky: 1, n: st.n || 0, lg: false };
+  const n0 = 15, cl = (v, a, b) => Math.min(Math.max(v, a), b), kh = cl((st.hg + n0 * 1.4) / (st.rh + n0 * 1.4), 0.8, 1.25), ka = cl((st.ag + n0 * 1.1) / (st.ra + n0 * 1.1), 0.8, 1.25), kd = cl((st.dr + n0 * 0.26) / (st.pxc + n0 * 0.26), 0.8, 1.3);
+  const kg = g.pgN >= 40 ? cl((g.pgH + 8 * 0.2) / (g.pgE + 8 * 0.2), 0.6, 1.5) : 1, ky = g.pyN >= 40 ? cl((g.pyH + 8 * 0.2) / (g.pyE + 8 * 0.2), 0.6, 1.5) : 1;
+  return { kh, ka, kd, kg, ky, n: st.n, lg: st === l };
+}
+function hoyLearnDraw() {
+  const box = document.getElementById("hoyLearn"); if (!box) return; const g = hoyStats(), log = hoyLogGet(), pend = log.filter(x => !x.r && !x.x).length, c = hoyCal(null), pc = v => Math.round(v * 100) + " %", f = v => (v >= 1 ? "+" : "") + Math.round((v - 1) * 100) + " %";
+  let body;
+  if (!g.n) body = `<div class="muted" style="font-size:12.5px; line-height:1.6;">Todavía no hay partidos evaluados. Cada vez que analizas un partido, la app guarda su predicción; cuando termina, la compara con el resultado real y se ajusta sola. Llevas <b>${log.length}</b> predicciones guardadas (${pend} esperando resultado).</div>`;
+  else body = `<div class="hy-s" style="margin:0 0 8px;"><span>Partidos evaluados <b>${g.n}</b></span><span>Acierta 1X2 <b>${pc(g.acc)}</b></span><span>+2,5 goles <b>${pc(g.o25)}</b></span><span>Ambos marcan <b>${pc(g.btts)}</b></span><span>Error en goles <b>${g.err.toFixed(2)}</b></span><span>Marcador exacto <b>${pc(g.exact)}</b></span></div>
+    <div style="font-size:12px; margin:6px 0;"><b>¿Las probabilidades son fiables?</b> (cuando el favorito tenía…)</div><table class="tm-t"><tr><th></th><th>Partidos</th><th>Esperado</th><th>Real</th></tr>${g.bk.filter(b => b.n).map(b => `<tr><td class="l">${Math.round(b.lo * 100)}–${Math.min(100, Math.round(b.hi * 100))} %</td><td>${b.n}</td><td>${pc(b.exp)}</td><td class="${Math.abs(b.hit - b.exp) <= 0.1 ? "hot" : ""}">${pc(b.hit)}</td></tr>`).join("")}</table>
+    <div style="font-size:12px; margin:10px 0 4px;"><b>Jugadores:</b> de los que señalé para marcar, marcaron <b>${g.pgH}</b> de ${g.pgN} (esperaba ${g.pgE.toFixed(1)}). Con tarjeta: <b>${g.pyH}</b> de ${g.pyN} (esperaba ${g.pyE.toFixed(1)}).</div>
+    <div class="muted" style="font-size:12px; line-height:1.6;"><b>Ajustes que aplica ahora</b> ${c.n >= 8 ? `(con ${c.n} partidos): goles del local ${f(c.kh)}, del visitante ${f(c.ka)}, empates ${f(c.kd)}, probabilidad de gol de jugador ${f(c.kg)}, de tarjeta ${f(c.ky)}. Si hay 10 o más partidos de una liga, usa los ajustes de esa liga.` : "aún ninguno: necesita al menos 8 partidos evaluados."}</div>`;
+  box.innerHTML = `<details class="hy-c" ${g.n ? "" : ""}><summary style="cursor:pointer; font-weight:700;">🧠 Aprendizaje del sistema <span class="muted" style="font-weight:400; font-size:12px;">· ${g.n} partidos evaluados, ${pend} pendientes</span></summary><div style="margin-top:10px;">${body}<div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;"><button class="small ghost" onclick="hoyLearnNow(this)">🔄 Actualizar resultados ahora</button><label style="font-size:12px;"><input type="checkbox" ${hoyAutoOn() ? "checked" : ""} onchange="localStorage.setItem('radar-hoy-auto', this.checked ? '1' : '0')"> Analizar solo los partidos de hoy al abrir (para aprender más rápido)</label></div></div></details>`;
+}
+async function hoyLearnNow(b) { if (b) { b.disabled = true; b.textContent = "Comprobando resultados…"; } await hoySettle(); hoyLearnDraw(); hoyDraw(); }
+const hoyAutoOn = () => { try { return localStorage.getItem("radar-hoy-auto") !== "0"; } catch (e) { return true; } };
+function hoyPlayers(ms, tid, factor, out, kg, ky) {
+  kg = kg || 1; ky = ky || 1;
   const m = {}, N = Math.min(ms.length, 10), rec = ms.slice(0, N); if (!N) return [];
   rec.forEach(x => (x.m.pl || []).filter(p => p.t === tid).forEach(p => { const o = m[p.i] = m[p.i] || { i: p.i, n: p.n, p: p.p, a: 0, st: 0, g: 0, sh: 0, sot: 0, ast: 0, fo: 0, yc: 0, fs: 0 }; o.a++; o.st += p.s ? 1 : 0; const k = p.k || {}; o.g += k.totalGoals || 0; o.sh += k.totalShots || 0; o.sot += k.shotsOnTarget || 0; o.ast += k.goalAssists || 0; o.fo += k.foulsCommitted || 0; o.yc += k.yellowCards || 0; o.fs += k.foulsSuffered || 0; }));
-  return Object.values(m).filter(o => o.a >= 3 && !out.has(o.i) && !/^G/i.test(o.p)).map(o => { const pl = o.a / N * (0.5 + 0.5 * o.st / o.a), r = k => o[k] / o.a, pr = (rate, f) => pl * (1 - Math.exp(-rate * (f || 1))); return { ...o, N, pg: pr(r("g"), factor), psot: pr(r("sot"), factor), pyc: pr(r("yc")), pfo: pl * (1 - Math.exp(-r("fo")) - Math.exp(-r("fo")) * r("fo")), psh: pl * (1 - Math.exp(-r("sh") * factor) - Math.exp(-r("sh") * factor) * r("sh") * factor), pa: pr(r("ast"), factor) }; });
+  return Object.values(m).filter(o => o.a >= 3 && !out.has(o.i) && !/^G/i.test(o.p)).map(o => { const pl = o.a / N * (0.5 + 0.5 * o.st / o.a), r = k => o[k] / o.a, pr = (rate, f) => pl * (1 - Math.exp(-rate * (f || 1))); const pgr = pr(r("g"), factor), pycr = pr(r("yc")); return { ...o, N, pgr, pycr, pg: Math.min(pgr * kg, 0.95), psot: pr(r("sot"), factor), pyc: Math.min(pycr * ky, 0.95), pfo: pl * (1 - Math.exp(-r("fo")) - Math.exp(-r("fo")) * r("fo")), psh: pl * (1 - Math.exp(-r("sh") * factor) - Math.exp(-r("sh") * factor) * r("sh") * factor), pa: pr(r("ast"), factor) }; });
 }
 async function hoyInjuries(slug, tid) {
   const key = slug + "|" + tid, c = HOY.inj[key]; if (c && Date.now() - c.t < 36e5) return c.l;
@@ -8554,14 +8608,14 @@ async function hoyAnalyze(e) {
   const ms = {}; [hid, aid].forEach(tid => { ms[tid] = ids[tid].map(id => { const m = prCache.get(slug + "|" + id); if (!m || m.v !== 2 || !m.c || m.c.length !== 2) return null; const me = m.c.find(x => x.id === tid), op = m.c.find(x => x.id !== tid); return me && op ? { m, me, op, a: m.ts[tid] || {}, b: m.ts[op.id] || {} } : null; }).filter(Boolean); });
   const H = ms[hid], A = ms[aid]; if (H.length < 3 || A.length < 3) throw new Error("Hay muy pocos partidos recientes de uno de los equipos en esta competición.");
   const [ih, ia] = await Promise.all([hoyInjuries(slug, hid), hoyInjuries(slug, aid)]), out = new Set([...(ih || []), ...(ia || [])].filter(x => /out|susp|injur|baja|doubt/i.test(x.st)).map(x => x.i));
-  const md = hoyModel(H, A), avg = (arr, f) => arr.length ? arr.reduce((x, y) => x + (f(y) || 0), 0) / arr.length : 0, avgGf = arr => avg(arr, x => x.me.s) || md.mu;
+  const cal = hoyCal(slug), md = hoyModel(H, A, cal), avg = (arr, f) => arr.length ? arr.reduce((x, y) => x + (f(y) || 0), 0) / arr.length : 0, avgGf = arr => avg(arr, x => x.me.s) || md.mu;
   const fH = md.lh / Math.max(avgGf(H), 0.4), fA = md.la / Math.max(avgGf(A), 0.4);
   const corn = avg(H, x => x.a.wonCorners) * 0.55 + avg(A, x => x.b.wonCorners) * 0.45 + avg(A, x => x.a.wonCorners) * 0.55 + avg(H, x => x.b.wonCorners) * 0.45;
   const cards = (avg(H, x => x.a.yellowCards) + avg(A, x => x.a.yellowCards) + avg(H, x => x.b.yellowCards) * 0 ) ;
   const rec = (arr, tid, home) => { const l = arr.filter(x => home == null || !!x.me.h === home); return { n: l.length, g: l.filter(x => x.me.s > x.op.s).length, e: l.filter(x => x.me.s === x.op.s).length, p: l.filter(x => x.me.s < x.op.s).length, gf: avg(l, x => x.me.s), gc: avg(l, x => x.op.s) }; };
   const form = arr => arr.slice(0, 5).map(x => x.me.s > x.op.s ? "G" : x.me.s < x.op.s ? "P" : "E");
   const mk = e.odds, ml = x => x && x.moneyLine != null ? scDec(x.moneyLine) : null, o1 = mk && ml(mk.homeTeamOdds), ox = mk && ml(mk.drawOdds), o2 = mk && ml(mk.awayTeamOdds), mkt = o1 && ox && o2 ? (() => { const s = 1 / o1 + 1 / ox + 1 / o2; return { p1: 1 / o1 / s, px: 1 / ox / s, p2: 1 / o2 / s, prov: (mk.provider && mk.provider.name) || "ESPN" }; })() : null;
-  return { ...md, ih, ia, corn: corn || null, cards: cards || null, recH: rec(H, hid, true), recA: rec(A, aid, false), formH: form(H), formA: form(A), plH: hoyPlayers(H, hid, fH, out), plA: hoyPlayers(A, aid, fA, out), mkt, at: Date.now() };
+  return { ...md, ih, ia, corn: corn || null, cards: cards || null, recH: rec(H, hid, true), recA: rec(A, aid, false), formH: form(H), formA: form(A), plH: hoyPlayers(H, hid, fH, out, cal.kg, cal.ky), plA: hoyPlayers(A, aid, fA, out, cal.kg, cal.ky), mkt, at: Date.now() };
 }
 function hoyRead(e, a) {
   const f = (a.p1 > a.p2 ? [e.h, a.p1] : [e.a, a.p2]), tot = a.lh + a.la, out = [];
@@ -8587,7 +8641,7 @@ function hoyBody(e, a) {
   <div class="hy-sec"><h5>🎯 Quién puede marcar</h5><div class="hy-two">${tab(e.h, a.plH)}${tab(e.a, a.plA)}</div></div>
   <div class="hy-sec"><h5>🟨 Quién puede ver tarjeta</h5><div class="hy-two">${tab2(e.h, a.plH, "pyc")}${tab2(e.a, a.plA, "pyc")}</div></div>
   <div class="hy-sec"><h5>🦶 Faltas y remates</h5><div class="hy-two">${[[e.h, a.plH], [e.a, a.plA]].map(([n, arr]) => `<div><div style="font-weight:700; font-size:13px; margin-bottom:4px;">${scEsc(n)}</div>${arr.slice().sort((x, y) => y.fo / y.a - x.fo / x.a).slice(0, 2).map(p => `<div class="hy-pl" style="grid-template-columns:1fr 70px;"><span>${scEsc(p.n)} <small>${(p.fo / p.a).toFixed(1)} faltas/partido</small></span><span class="p">${hoyPct(p.pfo)}% 2+</span></div>`).join("")}${arr.slice().sort((x, y) => y.sh / y.a - x.sh / x.a).slice(0, 2).map(p => `<div class="hy-pl" style="grid-template-columns:1fr 70px;"><span>${scEsc(p.n)} <small>${(p.sh / p.a).toFixed(1)} remates/partido</small></span><span class="p">${hoyPct(p.psh)}% 2+</span></div>`).join("")}</div>`).join("")}</div></div>
-  <div class="muted" style="font-size:11px; margin-top:12px; line-height:1.55;">Cálculo propio con los últimos ${Math.max(a.n[0], a.n[1])} partidos de cada equipo (más peso a los recientes y a jugar en casa o fuera), no cuotas de casas. Un modelo simple: no sabe de lesiones concretas, motivación ni rotaciones, y las probabilidades de jugador usan lo que ha jugado cada uno. Es información, no una recomendación de apuesta.</div>`;
+  <div class="muted" style="font-size:11px; margin-top:12px; line-height:1.55;">${a.cal && a.cal.n >= 8 ? `🧠 Ajustado con los aciertos y fallos de ${a.cal.n} partidos anteriores${a.cal.lg ? " de esta liga" : ""}. ` : "🧠 Todavía aprendiendo: aún no hay partidos suficientes para ajustar. "}Cálculo propio con los últimos ${Math.max(a.n[0], a.n[1])} partidos de cada equipo (más peso a los recientes y a jugar en casa o fuera), no cuotas de casas. Un modelo simple: no sabe de lesiones concretas, motivación ni rotaciones, y las probabilidades de jugador usan lo que ha jugado cada uno. Es información, no una recomendación de apuesta.</div>`;
 }
 async function hoyWeb(id) {
   const e = HOY.evs.find(x => x.id === id), box = document.getElementById("hyw-" + id); if (!e || !box) return; box.innerHTML = '<span class="muted">Buscando en internet…</span>';
