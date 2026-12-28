@@ -665,6 +665,23 @@
   .h2h-b.G{background:#0F2A1F;color:#3ECF8E}.h2h-b.E{background:#3a2f12;color:#f1c453}.h2h-b.P{background:#3a1515;color:#ff6b6b}
   .sc-vid{display:block;text-decoration:none;color:inherit;background:#0b1017;border:1px solid #1A212B;border-radius:12px;overflow:hidden;margin:8px 0}
   .sc-vid img{width:100%;display:block;max-height:220px;object-fit:cover}.sc-vid div{padding:9px 11px;font-size:13px}.sc-vid small{display:block;color:#7C8797;font-size:11.5px;margin-top:3px}
+  .hy-c{background:var(--v-card);border:1px solid var(--v-line);border-radius:14px;padding:12px 14px;margin:10px 0}
+  .hy-h{display:grid;grid-template-columns:1fr 62px 1fr;gap:6px;align-items:center;cursor:pointer}
+  .hy-h .t{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}.hy-h .t.r{justify-content:flex-end;text-align:right}
+  .hy-h .m{text-align:center;font-size:12px;color:#9AA5B1}.hy-h .m b{display:block;font-size:15px;color:#E6EDF3}
+  .hy-s{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:11.5px}
+  .hy-s span{background:#0b1017;border-radius:8px;padding:3px 8px;color:#C9D4E0}.hy-s span b{color:#3ECF8E}
+  .hy-sec{margin-top:14px}.hy-sec h5{margin:0 0 6px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#9AA5B1}
+  .hy-bar{display:flex;height:26px;border-radius:8px;overflow:hidden;font-size:11.5px;font-weight:700}
+  .hy-bar i{display:flex;align-items:center;justify-content:center;font-style:normal;color:#06120c}
+  .hy-bar i:nth-child(1){background:#3ECF8E}.hy-bar i:nth-child(2){background:#8A94A3}.hy-bar i:nth-child(3){background:#4F8EF7;color:#031225}
+  .hy-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.hy-two{grid-template-columns:1fr}}
+  .hy-pl{display:grid;grid-template-columns:1fr 46px 46px;gap:4px;font-size:12px;padding:5px 0;border-bottom:1px solid #1A212B;align-items:center}
+  .hy-pl small{color:#7C8797}.hy-pl .p{text-align:center;background:#0b1017;border-radius:6px;padding:2px 0}.hy-pl .p.hot{background:#0F2A1F;color:#3ECF8E;font-weight:700}
+  .hy-inj{font-size:12.5px;padding:4px 0;border-bottom:1px solid #1A212B}.hy-inj em{font-style:normal;color:#ff8a8a;font-size:11px}
+  .hy-read{background:#0F1A24;border-left:3px solid #3ECF8E;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5}
+  .hy-f{display:inline-flex;gap:3px;vertical-align:middle}.hy-f i{width:18px;height:18px;border-radius:5px;font-style:normal;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .hy-f i.G{background:#0F2A1F;color:#3ECF8E}.hy-f i.E{background:#3a2f12;color:#f1c453}.hy-f i.P{background:#3a1515;color:#ff6b6b}
   :root { --v-bg:#0D1117; --v-bg2:#0D1117; --v-line:#1A212B; --v-g:#3ECF8E; --v-mut:#7C8797; --v-text:#E6EAF0; --v-gsoft:#0F2A1F; --v-card:#141A23; }
 
   /* Tema claro: se invierte la paleta oscura y se devuelven a su color las imágenes */
@@ -806,6 +823,7 @@
       <button class="side-btn active" data-v="home" onclick="switchView('home')"><svg class="icon" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg> Inicio</button>
       <button class="side-btn" data-v="scores" onclick="switchView('scores')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14"/></svg> Marcadores y en vivo</button>
       <button class="side-btn" data-v="partidos" onclick="switchView('partidos')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l3 3M18 6l-3 3M6 18l3-3M18 18l-3-3"/></svg> Partidos y valor</button>
+      <button class="side-btn" data-v="hoy" onclick="switchView('hoy')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M8 3.5l1.5 2M16 3.5l-1.5 2"/></svg> Predicciones de hoy</button>
       <button class="side-btn" data-v="picks" onclick="switchView('picks')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg> Selección del día</button>
       <button class="side-btn" data-v="ai" onclick="switchView('ai')"><svg class="icon" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg> Ideas de la IA</button>
       <button class="side-btn" data-v="bets" onclick="switchView('bets')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 13h18"/></svg> Mis apuestas</button>
@@ -1106,6 +1124,7 @@
       <button class="sc-chip" id="scFavB" onclick="scSet('fav',!SC.fav)">☆ Favoritos</button>
       <button class="sc-chip" id="scOddB" onclick="scSet('odds',!SC.odds)">💰 Cuotas</button>
       <button class="sc-chip" onclick="scLoad(true)" title="Actualizar">↻</button>
+      <button class="sc-chip" id="lwWaChip" onclick="lwWaToggle()" title="El Worker te avisa por WhatsApp de goles, rojas y finales de tus favoritos y partidos con apuesta, aunque la app esté cerrada">📲 Avisos por WhatsApp</button>
       <button class="sc-chip" id="lwChip" onclick="lwToggle()" title="Aviso animado cuando haya gol en tus partidos favoritos o en partidos donde tengas apuesta">🔔 Avisos de gol</button>
       <button class="sc-chip" onclick="switchView('live')" title="Cuotas y estadísticas en directo de Bet365">📡 Bet365 en vivo</button>
       <button class="sc-chip" onclick="switchView('jorn')" title="Medias de goles, córners y tarjetas de cada partido">📊 Medias de la jornada</button>
@@ -1815,6 +1834,15 @@
     </div>
   </div>
 
+  <div id="view-hoy" class="view">
+    <div style="max-width:880px; margin:0 auto; padding:6px 4px 40px;">
+      <div class="panel" style="text-align:center;"><div style="font-size:18px; font-weight:700;">🔮 Predicciones de hoy</div><div class="muted" style="font-size:12.5px; margin-top:4px;">Resultado, goles esperados, bajas, quién juega en casa y qué jugadores pueden marcar, rematar o ver tarjeta. Se calcula con los últimos partidos de cada equipo (ESPN, gratis).</div></div>
+      <div id="hoyDays" class="sc-tab2" style="justify-content:center; margin-top:10px;"></div>
+      <div id="hoyLgs" class="sc-tab2" style="margin-top:0;"></div>
+      <div id="hoyBar" style="margin:6px 0;"></div>
+      <div id="hoyList"></div>
+    </div>
+  </div>
   <div id="view-trends" class="view">
     <div data-help="trends"></div>
     <div class="panel">
@@ -6542,7 +6570,7 @@ async function preSnapPush(force) { try {
   await fetch(px + "/alarms/presnap", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: syncTok(), items: items.slice(0, 150) }) });
 } catch (e) { } }
 async function alSync() { const px = getFdProxy(); if (!px) throw new Error("Falta la URL de tu Worker en ⚙️"); const wa = waCfg();
-  const r = await fetch(px + "/alarms/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: syncTok(), alarms: syncPrepare(), wa: wa.phone && wa.key ? wa : null, ai: aiMorPayload(), habit: habPayload() }) });
+  const r = await fetch(px + "/alarms/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: syncTok(), alarms: syncPrepare(), wa: wa.phone && wa.key ? wa : null, ai: aiMorPayload(), habit: habPayload(), watch: lwWaPayload() }) });
   if (!r.ok) throw new Error("Worker " + r.status); const j = await r.json(); if (!j.ok) throw new Error(j.error || "El Worker rechazó los datos"); try { preSnapPush(true); } catch (e) { } return j; }
 async function syncActivate() {
   const m = document.getElementById("syncMsg"), say = t => { if (m) m.innerHTML = t; };
@@ -7900,7 +7928,7 @@ function scRender() {
       <div class="sc-sc"><div>${sh ? scEsc(e.hs) : ""}</div><div>${sh ? scEsc(e.as) : ""}</div></div>${SC.odds ? `<div class="sc-od">${od ? "💰 " + scEsc(od) : "Sin cuotas de ESPN"}</div>` : ""}</div>`;
   }).join("")).join("") || (SC.err || SC.busy ? "" : `<div class="muted" style="text-align:center; padding:30px;">No hay partidos con estos filtros.</div>`);
 }
-function scFav(id) { const f = scFavGet(); if (f[id]) delete f[id]; else f[id] = 1; try { localStorage.setItem("radar-sc-fav", JSON.stringify(f)); } catch (e) { } scRender(); }
+function scFav(id) { const f = scFavGet(); if (f[id]) delete f[id]; else f[id] = 1; try { localStorage.setItem("radar-sc-fav", JSON.stringify(f)); } catch (e) { } scRender(); if (lwWaOn()) { try { alSyncSoon(); } catch (e) { } } }
 /* ---------- Ficha del partido ---------- */
 const SC_NM = { possessionPct: "Posesión", totalShots: "Tiros", shotsOnTarget: "Tiros a puerta", wonCorners: "Córners", foulsCommitted: "Faltas", yellowCards: "Amarillas", redCards: "Rojas", saves: "Paradas", offsides: "Fueras de juego", accuratePasses: "Pases buenos", passPct: "% de pases", blockedShots: "Tiros bloqueados", effectiveTackles: "Entradas", interceptions: "Intercepciones", totalPasses: "Pases", shotsOffTarget: "Tiros fuera",
   fieldGoalPct: "% de tiros", threePointFieldGoalPct: "% de triples", freeThrowPct: "% de libres", totalRebounds: "Rebotes", assists: "Asistencias", steals: "Robos", blocks: "Tapones", turnovers: "Pérdidas", fouls: "Faltas", points: "Puntos", offensiveRebounds: "Rebotes ofensivos", defensiveRebounds: "Rebotes defensivos", pointsInPaint: "Puntos en la pintura", fastBreakPoints: "Puntos al contraataque", turnoverPoints: "Puntos tras pérdida", largestLead: "Máxima ventaja", fieldGoalsMade: "Tiros anotados", threePointFieldGoalsMade: "Triples anotados", freeThrowsMade: "Libres anotados", teamTurnovers: "Pérdidas de equipo" };
@@ -8233,6 +8261,25 @@ async function lwStatCheck(e, legs) {
     else if (v === sp.T - 1) lwShow({ k: "bet", icon: ic, t: `A una de cumplirse`, s: `${l.mercado}<br>${who}: ${v}/${sp.T} · ${sc}`, ms: 6500 });
   });
 }
+
+/* Avisos por WhatsApp con la app cerrada: el Worker vigila favoritos y partidos con apuesta */
+const lwWaOn = () => { try { return localStorage.getItem("radar-lw-wa") === "1"; } catch (e) { return false; } };
+function lwWaPayload() {
+  if (!lwWaOn()) return null; const out = { fav: [], teams: [], bets: [] };
+  try { out.fav = Object.keys(scFavGet()).slice(-80); } catch (e) { }
+  try { out.teams = getFavorites().map(String).slice(0, 40); } catch (e) { }
+  try { (habGet().bets || []).filter(b => !b.res && b.legs && b.t > Date.now() - 9 * 864e5).forEach(b => b.legs.forEach(l => { if (l.res) return; const [h, a] = betTeams(l.partido); if (h) out.bets.push({ h, a: a || "", m: l.mercado || "" }); })); } catch (e) { }
+  return out;
+}
+function lwWaDraw() { const b = document.getElementById("lwWaChip"); if (b) { b.classList.toggle("on", lwWaOn()); b.textContent = lwWaOn() ? "📲 WhatsApp con app cerrada: sí" : "📲 Avisos por WhatsApp"; } }
+async function lwWaToggle() {
+  const on = !lwWaOn();
+  if (on) { const wa = waCfg(); if (!(wa.phone && wa.key)) { showToast("Primero configura tu WhatsApp (CallMeBot) en Alarmas."); return; } if (!getFdProxy()) { showToast("Falta la URL de tu Worker en ⚙️."); return; } }
+  try { localStorage.setItem("radar-lw-wa", on ? "1" : "0"); } catch (e) { } lwWaDraw();
+  if (on && !syncOn()) { showToast("Activa primero «Alarmas con la app cerrada» (sincronizar con el Worker) en Alarmas."); try { localStorage.setItem("radar-lw-wa", "0"); } catch (e) { } lwWaDraw(); return; }
+  try { await alSync(); showToast(on ? "Listo: el Worker te avisará por WhatsApp de tus favoritos y apuestas (necesita actualizar worker.js)." : "Avisos por WhatsApp desactivados."); } catch (e) { showToast("No se pudo sincronizar: " + e.message); }
+}
+setTimeout(lwWaDraw, 1600);
 function lwStart() { lwChipDraw(); if (LW.timer) return; LW.timer = setInterval(lwPoll, 45000); setTimeout(lwPoll, 3000); }
 document.addEventListener("DOMContentLoaded", () => setTimeout(lwStart, 5000)); setTimeout(lwChipDraw, 1500);
 
@@ -8433,6 +8480,124 @@ function pjFbRender() {
   document.getElementById("pjRes").innerHTML = l.map(x => `<div class="pj-card" onclick="pjFbOpen('${x.slug}','${x.tid}','${x.id}')"><div>${vsPh(x.id)}</div><div><b>${x.n}</b><div class="muted" style="font-size:12px;">${x.pos}</div></div></div>`).join("") || `<div class="muted">Sin jugadores.</div>`;
 }
 function pjFbOpen(slug, tid, pid) { vsPlayer(slug, tid, pid); }
+
+/* ===== Predicciones de hoy: resultado, goles esperados, bajas, local/visitante y jugadores clave (todo con ESPN, gratis) ===== */
+const HOY_LGS = [["Premier League", "eng.1"], ["LaLiga", "esp.1"], ["LaLiga 2", "esp.2"], ["Serie A", "ita.1"], ["Bundesliga", "ger.1"], ["Ligue 1", "fra.1"], ["Champions League", "uefa.champions"], ["Europa League", "uefa.europa"], ["Conference League", "uefa.europa.conf"], ["Eredivisie", "ned.1"], ["Primeira Liga", "por.1"], ["Championship", "eng.2"], ["Serie B", "ita.2"], ["Bundesliga 2", "ger.2"], ["Ligue 2", "fra.2"], ["Copa del Rey", "esp.copa_del_rey"], ["FA Cup", "eng.fa"], ["Copa de la Liga", "eng.league_cup"], ["Süper Lig", "tur.1"], ["Pro League", "bel.1"], ["Premiership", "sco.1"], ["Brasileirão", "bra.1"], ["Liga Argentina", "arg.1"], ["MLS", "usa.1"], ["Liga MX", "mex.1"], ["Libertadores", "conmebol.libertadores"]];
+const HOY = { day: 0, lg: "all", evs: [], an: {}, open: {}, busy: false, inj: {} };
+function hoyShow() { if (!HOY.evs.length && !HOY.busy) hoyLoad(); else hoyDraw(); }
+async function hoyLoad() {
+  HOY.busy = true; HOY.evs = []; HOY.open = {}; const L = document.getElementById("hoyList"); if (L) L.innerHTML = `<div class="muted" style="text-align:center; padding:30px;">Buscando partidos…</div>`; hoyDraw(true);
+  try { for (let k = 0; k < 20 && typeof scYmd !== "function"; k++) await new Promise(r => setTimeout(r, 300));
+    const ds = scYmd(new Date(Date.now() + HOY.day * 864e5)), res = await scPool(HOY_LGS, 6, async ([nm, sl]) => { const j = await scGet(SC_BASE + `soccer/${sl}/scoreboard?dates=${ds}&limit=100`); return (j.events || []).map(e => { const p = scParse(e, "soccer", nm, sl), c = (e.competitions || [])[0] || {}; p.venue = (c.venue && c.venue.fullName) || ""; return p; }); });
+    HOY.evs = res.flat().filter(Boolean).filter((e, i, a) => a.findIndex(x => x.id === e.id) === i).sort((a, b) => a.t - b.t);
+  } catch (e) { }
+  HOY.busy = false; hoyDraw();
+}
+function hoyDay(d) { HOY.day = d; HOY.lg = "all"; hoyLoad(); }
+function hoyLg(l) { HOY.lg = l; hoyDraw(); }
+function hoyDraw(skipList) {
+  const D = document.getElementById("hoyDays"), G = document.getElementById("hoyLgs"), B = document.getElementById("hoyBar"), L = document.getElementById("hoyList"); if (!D) return;
+  D.innerHTML = [[0, "Hoy"], [1, "Mañana"], [2, "Pasado"]].map(([d, t]) => `<button class="sc-chip ${HOY.day === d ? "on" : ""}" onclick="hoyDay(${d})">${t}</button>`).join("");
+  const cnt = {}; HOY.evs.forEach(e => cnt[e.lg] = (cnt[e.lg] || 0) + 1);
+  G.innerHTML = HOY.evs.length ? `<button class="sc-chip ${HOY.lg === "all" ? "on" : ""}" onclick="hoyLg('all')">Todas (${HOY.evs.length})</button>` + Object.keys(cnt).map(l => `<button class="sc-chip ${HOY.lg === l ? "on" : ""}" onclick="hoyLg(this.dataset.l)" data-l="${scEsc(l)}">${scEsc(l)} (${cnt[l]})</button>`).join("") : "";
+  if (skipList) return;
+  const list = HOY.evs.filter(e => HOY.lg === "all" || e.lg === HOY.lg), todo = list.filter(e => !HOY.an[e.id] && e.state === "pre").length;
+  B.innerHTML = list.length ? `<div style="text-align:center;"><button class="small" onclick="hoyAll()" ${HOY.busy ? "disabled" : ""}>⚡ Analizar ${Math.min(todo, 12) ? "los siguientes " + Math.min(todo, 12) : "todos"} partidos</button><div class="muted" style="font-size:11px; margin-top:4px;">Pulsa un partido para ver su análisis completo. Cada análisis descarga los últimos partidos de los dos equipos, así que mejor de uno en uno o por liga.</div></div>` : "";
+  L.innerHTML = list.length ? list.map(hoyCard).join("") : `<div class="muted" style="text-align:center; padding:30px;">${HOY.busy ? "Buscando partidos…" : "No hay partidos de las ligas principales ese día."}</div>`;
+}
+async function hoyAll() {
+  const list = HOY.evs.filter(e => (HOY.lg === "all" || e.lg === HOY.lg) && !HOY.an[e.id] && e.state === "pre").slice(0, 12); HOY.busy = true; hoyDraw();
+  await scPool(list, 3, async e => { try { await hoyRun(e.id, true); } catch (x) { } hoyDraw(); }); HOY.busy = false; hoyDraw();
+}
+const hoyPct = v => Math.round(v * 100);
+function hoyChips(a) { return `<div class="hy-s"><span>1X2 <b>${hoyPct(a.p1)}</b>·<b>${hoyPct(a.px)}</b>·<b>${hoyPct(a.p2)}</b></span><span>Goles esp. <b>${a.lh.toFixed(1)}</b>-<b>${a.la.toFixed(1)}</b></span><span>+2,5 <b>${hoyPct(a.o25)}%</b></span><span>Ambos marcan <b>${hoyPct(a.btts)}%</b></span></div>`; }
+function hoyCard(e) {
+  const a = HOY.an[e.id], op = HOY.open[e.id], t = new Date(e.t), live = e.state === "in", post = e.state === "post";
+  const mid = post || live ? `<b>${e.hs ?? 0} - ${e.as ?? 0}</b>${live ? '<span style="color:#ff6b6b;">● ' + scEsc(e.clock || "en vivo") + "</span>" : "final"}` : `<b>${t.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</b>${scEsc(e.lg.length > 12 ? e.lg.slice(0, 11) + "…" : e.lg)}`;
+  return `<div class="hy-c" id="hy-${e.id}"><div class="hy-h" onclick="hoyToggle('${e.id}')"><div class="t">${vsLg(e.hid)}<span>${scEsc(e.h)}</span></div><div class="m">${mid}</div><div class="t r"><span>${scEsc(e.a)}</span>${vsLg(e.aid)}</div></div>${a && !a.err ? hoyChips(a) : ""}${op ? `<div id="hyb-${e.id}">${a ? (a.err ? `<div class="muted" style="padding:10px;">${scEsc(a.err)}</div>` : hoyBody(e, a)) : '<div class="muted" style="text-align:center; padding:18px;">Analizando los últimos partidos de los dos equipos…</div>'}</div>` : ""}</div>`;
+}
+async function hoyToggle(id) {
+  HOY.open[id] = !HOY.open[id]; hoyDraw(); if (HOY.open[id] && !HOY.an[id]) { const e = HOY.evs.find(x => x.id === id); try { await hoyRun(id); } catch (x) { } hoyDraw(); }
+}
+async function hoyRun(id, quiet) {
+  const e = HOY.evs.find(x => x.id === id); if (!e || HOY.an[id]) return;
+  try { HOY.an[id] = await hoyAnalyze(e); } catch (x) { HOY.an[id] = { err: "No se pudo analizar este partido: " + (x && x.message || x) }; }
+}
+function hoyModel(H, A) {
+  const wv = i => Math.pow(0.9, i), wa = (arr, f) => { let s = 0, w = 0; arr.forEach((x, i) => { const v = f(x); if (v == null || isNaN(v)) return; s += v * wv(i); w += wv(i); }); return w ? s / w : null; };
+  const all = H.concat(A), mu = all.length ? all.reduce((x, y) => x + y.me.s + y.op.s, 0) / (2 * all.length) : 1.3, K = 3;
+  const sh = (v, n) => v == null ? mu : (v * n + mu * K) / (n + K);
+  const hh = H.filter(x => x.me.h), aa = A.filter(x => !x.me.h);
+  const blend = (arr, sub, f) => { const g = wa(arr, f), l = sub.length >= 3 ? wa(sub, f) : null; return sh(l != null ? 0.5 * g + 0.5 * l : g, arr.length); };
+  const attH = blend(H, hh, x => x.me.s), defH = blend(H, hh, x => x.op.s), attA = blend(A, aa, x => x.me.s), defA = blend(A, aa, x => x.op.s);
+  let lh = attH * defA / mu * 1.05, la = attA * defH / mu * 0.96; lh = Math.min(Math.max(lh, 0.25), 4.2); la = Math.min(Math.max(la, 0.2), 4);
+  const pm = (l, k) => Math.exp(-l) * Math.pow(l, k) / [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800][k], N = 10, P = []; let tot = 0;
+  for (let i = 0; i < N; i++) { P[i] = []; for (let j = 0; j < N; j++) { P[i][j] = pm(lh, i) * pm(la, j); tot += P[i][j]; } }
+  let p1 = 0, px = 0, p2 = 0, o15 = 0, o25 = 0, o35 = 0, btts = 0; const top = [];
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const q = P[i][j] / tot; if (i > j) p1 += q; else if (i === j) px += q; else p2 += q; if (i + j > 1) o15 += q; if (i + j > 2) o25 += q; if (i + j > 3) o35 += q; if (i > 0 && j > 0) btts += q; top.push([i, j, q]); }
+  top.sort((x, y) => y[2] - x[2]); return { lh, la, p1, px, p2, o15, o25, o35, btts, top: top.slice(0, 4), mu, n: [H.length, A.length] };
+}
+function hoyPlayers(ms, tid, factor, out) {
+  const m = {}, N = Math.min(ms.length, 10), rec = ms.slice(0, N); if (!N) return [];
+  rec.forEach(x => (x.m.pl || []).filter(p => p.t === tid).forEach(p => { const o = m[p.i] = m[p.i] || { i: p.i, n: p.n, p: p.p, a: 0, st: 0, g: 0, sh: 0, sot: 0, ast: 0, fo: 0, yc: 0, fs: 0 }; o.a++; o.st += p.s ? 1 : 0; const k = p.k || {}; o.g += k.totalGoals || 0; o.sh += k.totalShots || 0; o.sot += k.shotsOnTarget || 0; o.ast += k.goalAssists || 0; o.fo += k.foulsCommitted || 0; o.yc += k.yellowCards || 0; o.fs += k.foulsSuffered || 0; }));
+  return Object.values(m).filter(o => o.a >= 3 && !out.has(o.i) && !/^G/i.test(o.p)).map(o => { const pl = o.a / N * (0.5 + 0.5 * o.st / o.a), r = k => o[k] / o.a, pr = (rate, f) => pl * (1 - Math.exp(-rate * (f || 1))); return { ...o, N, pg: pr(r("g"), factor), psot: pr(r("sot"), factor), pyc: pr(r("yc")), pfo: pl * (1 - Math.exp(-r("fo")) - Math.exp(-r("fo")) * r("fo")), psh: pl * (1 - Math.exp(-r("sh") * factor) - Math.exp(-r("sh") * factor) * r("sh") * factor), pa: pr(r("ast"), factor) }; });
+}
+async function hoyInjuries(slug, tid) {
+  const key = slug + "|" + tid, c = HOY.inj[key]; if (c && Date.now() - c.t < 36e5) return c.l;
+  let l = null; try { const j = await espnGet(`${slug}/teams/${tid}/roster`), flat = (j.athletes || []).flatMap(x => x.items ? x.items : [x]); l = []; flat.forEach(a => (a.injuries || []).forEach(i => l.push({ i: String(a.id), n: a.displayName || a.fullName || "", p: (a.position && a.position.abbreviation) || "", st: (i.status || (i.type && i.type.description) || "Baja"), d: (i.details && (i.details.type || i.details.detail)) || i.longComment || i.shortComment || (i.type && i.type.description) || "" }))); } catch (e) { }
+  HOY.inj[key] = { t: Date.now(), l }; return l;
+}
+async function hoyAnalyze(e) {
+  const slug = e.slug, hid = String(e.hid), aid = String(e.aid), ids = {};
+  await prPool([hid, aid], 2, async tid => { const sc = await espnGet(`${slug}/teams/${tid}/schedule`); ids[tid] = (sc.events || []).filter(vsDone).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 12).map(x => String(x.id)); });
+  await vsEnsure(slug, [...new Set([...ids[hid], ...ids[aid]])], null, true);
+  const ms = {}; [hid, aid].forEach(tid => { ms[tid] = ids[tid].map(id => { const m = prCache.get(slug + "|" + id); if (!m || m.v !== 2 || !m.c || m.c.length !== 2) return null; const me = m.c.find(x => x.id === tid), op = m.c.find(x => x.id !== tid); return me && op ? { m, me, op, a: m.ts[tid] || {}, b: m.ts[op.id] || {} } : null; }).filter(Boolean); });
+  const H = ms[hid], A = ms[aid]; if (H.length < 3 || A.length < 3) throw new Error("Hay muy pocos partidos recientes de uno de los equipos en esta competición.");
+  const [ih, ia] = await Promise.all([hoyInjuries(slug, hid), hoyInjuries(slug, aid)]), out = new Set([...(ih || []), ...(ia || [])].filter(x => /out|susp|injur|baja|doubt/i.test(x.st)).map(x => x.i));
+  const md = hoyModel(H, A), avg = (arr, f) => arr.length ? arr.reduce((x, y) => x + (f(y) || 0), 0) / arr.length : 0, avgGf = arr => avg(arr, x => x.me.s) || md.mu;
+  const fH = md.lh / Math.max(avgGf(H), 0.4), fA = md.la / Math.max(avgGf(A), 0.4);
+  const corn = avg(H, x => x.a.wonCorners) * 0.55 + avg(A, x => x.b.wonCorners) * 0.45 + avg(A, x => x.a.wonCorners) * 0.55 + avg(H, x => x.b.wonCorners) * 0.45;
+  const cards = (avg(H, x => x.a.yellowCards) + avg(A, x => x.a.yellowCards) + avg(H, x => x.b.yellowCards) * 0 ) ;
+  const rec = (arr, tid, home) => { const l = arr.filter(x => home == null || !!x.me.h === home); return { n: l.length, g: l.filter(x => x.me.s > x.op.s).length, e: l.filter(x => x.me.s === x.op.s).length, p: l.filter(x => x.me.s < x.op.s).length, gf: avg(l, x => x.me.s), gc: avg(l, x => x.op.s) }; };
+  const form = arr => arr.slice(0, 5).map(x => x.me.s > x.op.s ? "G" : x.me.s < x.op.s ? "P" : "E");
+  const mk = e.odds, ml = x => x && x.moneyLine != null ? scDec(x.moneyLine) : null, o1 = mk && ml(mk.homeTeamOdds), ox = mk && ml(mk.drawOdds), o2 = mk && ml(mk.awayTeamOdds), mkt = o1 && ox && o2 ? (() => { const s = 1 / o1 + 1 / ox + 1 / o2; return { p1: 1 / o1 / s, px: 1 / ox / s, p2: 1 / o2 / s, prov: (mk.provider && mk.provider.name) || "ESPN" }; })() : null;
+  return { ...md, ih, ia, corn: corn || null, cards: cards || null, recH: rec(H, hid, true), recA: rec(A, aid, false), formH: form(H), formA: form(A), plH: hoyPlayers(H, hid, fH, out), plA: hoyPlayers(A, aid, fA, out), mkt, at: Date.now() };
+}
+function hoyRead(e, a) {
+  const f = (a.p1 > a.p2 ? [e.h, a.p1] : [e.a, a.p2]), tot = a.lh + a.la, out = [];
+  out.push(f[1] >= 0.5 ? `<b>${scEsc(f[0])}</b> llega como favorito (${hoyPct(f[1])} % de ganar según sus últimos partidos).` : Math.abs(a.p1 - a.p2) < 0.08 ? `Partido <b>muy igualado</b>: ${hoyPct(a.p1)} % local, ${hoyPct(a.px)} % empate, ${hoyPct(a.p2)} % visitante.` : `Ligera ventaja para <b>${scEsc(f[0])}</b> (${hoyPct(f[1])} %), pero con opciones para el otro.`);
+  out.push(`Se esperan unos <b>${tot.toFixed(1)} goles</b> (${a.lh.toFixed(1)} del local y ${a.la.toFixed(1)} del visitante): ${tot >= 3 ? "partido abierto, con pinta de goles" : tot <= 2.2 ? "partido cerrado, pocos goles" : "una cifra normal"}. El marcador más probable es <b>${a.top[0][0]}-${a.top[0][1]}</b>.`);
+  out.push(`Ambos marcan: <b>${hoyPct(a.btts)} %</b> · Más de 2,5 goles: <b>${hoyPct(a.o25)} %</b>.`);
+  const inj = (a.ih || []).concat(a.ia || []).filter(x => /out|susp|injur|baja/i.test(x.st)); if (inj.length) out.push(`⚠️ Hay <b>${inj.length}</b> baja${inj.length > 1 ? "s" : ""} anotada${inj.length > 1 ? "s" : ""} por ESPN; el modelo no las ajusta, así que ten cuidado con los pronósticos si falta un jugador clave.`);
+  return out.join(" ");
+}
+function hoyBody(e, a) {
+  const recT = (r, lb) => `${lb}: <b>${r.g}G ${r.e}E ${r.p}P</b> · ${r.gf.toFixed(1)} a favor / ${r.gc.toFixed(1)} en contra`, fm = f => `<span class="hy-f">${f.map(x => `<i class="${x}">${x}</i>`).join("")}</span>`;
+  const plT = (arr, key, lab, n) => arr.slice().sort((x, y) => y[key] - x[key]).slice(0, n).map(p => ({ p, v: p[key] })).filter(x => x.v > 0.02);
+  const tab = (title, arr) => `<div><div style="font-weight:700; font-size:13px; margin-bottom:4px;">${title}</div><div class="hy-pl" style="color:#7C8797; font-size:10.5px;"><span>Jugador</span><span style="text-align:center;">Gol</span><span style="text-align:center;">A puerta</span></div>${arr.slice().sort((x, y) => y.pg - x.pg).slice(0, 4).map(p => `<div class="hy-pl"><span>${scEsc(p.n)} <small>${scEsc(p.p)} · ${p.g} goles en ${p.a} p.</small></span><span class="p ${p.pg >= 0.3 ? "hot" : ""}">${hoyPct(p.pg)}%</span><span class="p ${p.psot >= 0.5 ? "hot" : ""}">${hoyPct(p.psot)}%</span></div>`).join("") || '<div class="muted" style="font-size:12px;">Sin datos suficientes.</div>'}</div>`;
+  const tab2 = (title, arr, key, lab) => `<div><div style="font-weight:700; font-size:13px; margin-bottom:4px;">${title}</div>${plT(arr, key, lab, 3).map(x => `<div class="hy-pl" style="grid-template-columns:1fr 54px;"><span>${scEsc(x.p.n)} <small>${scEsc(x.p.p)} · ${x.p.yc} amarillas en ${x.p.a} p.</small></span><span class="p ${x.v >= 0.25 ? "hot" : ""}">${hoyPct(x.v)}%</span></div>`).join("") || '<div class="muted" style="font-size:12px;">—</div>'}</div>`;
+  const inj = (l, nm) => `<div><div style="font-weight:700; font-size:13px; margin-bottom:4px;">${scEsc(nm)}</div>${l == null ? '<div class="muted" style="font-size:12px;">ESPN no informa bajas de este equipo.</div>' : l.length ? l.map(x => `<div class="hy-inj">${scEsc(x.n)} <small class="muted">${scEsc(x.p)}</small> <em>${scEsc(x.st)}${x.d ? " · " + scEsc(x.d) : ""}</em></div>`).join("") : '<div class="muted" style="font-size:12px;">Sin bajas anotadas.</div>'}</div>`;
+  const mkt = a.mkt ? `<div class="muted" style="font-size:11.5px; margin-top:6px;">Mercado (${scEsc(a.mkt.prov)}, sin margen): ${hoyPct(a.mkt.p1)} · ${hoyPct(a.mkt.px)} · ${hoyPct(a.mkt.p2)}${Math.abs(a.mkt.p1 - a.p1) > 0.1 || Math.abs(a.mkt.p2 - a.p2) > 0.1 ? " — <b style=\"color:#f1c453;\">el modelo y el mercado discrepan</b>, fíate más del mercado." : ""}</div>` : "";
+  return `<div class="hy-sec"><div class="hy-read">${hoyRead(e, a)}</div></div>
+  <div class="hy-sec"><h5>🏠 Quién juega dónde</h5><div style="font-size:12.5px; line-height:1.7;">Local: <b>${scEsc(e.h)}</b> ${fm(a.formH)} · ${recT(a.recH, "en casa")}<br>Visitante: <b>${scEsc(e.a)}</b> ${fm(a.formA)} · ${recT(a.recA, "fuera")}${e.venue ? `<br><span class="muted">Estadio: ${scEsc(e.venue)}</span>` : ""}</div></div>
+  <div class="hy-sec"><h5>Resultado probable</h5><div class="hy-bar"><i style="width:${hoyPct(a.p1)}%">${hoyPct(a.p1)}%</i><i style="width:${hoyPct(a.px)}%">${hoyPct(a.px)}%</i><i style="width:${hoyPct(a.p2)}%">${hoyPct(a.p2)}%</i></div><div style="display:flex; justify-content:space-between; font-size:11px; color:#9AA5B1; margin-top:3px;"><span>${scEsc(e.h)}</span><span>Empate</span><span>${scEsc(e.a)}</span></div>${mkt}
+    <div class="hy-s" style="margin-top:8px;">${a.top.map(t => `<span>${t[0]}-${t[1]} <b>${(t[2] * 100).toFixed(1)}%</b></span>`).join("")}</div></div>
+  <div class="hy-sec"><h5>⚽ Cuántos goles</h5><div class="hy-s"><span>Esperados <b>${(a.lh + a.la).toFixed(2)}</b></span><span>+1,5 <b>${hoyPct(a.o15)}%</b></span><span>+2,5 <b>${hoyPct(a.o25)}%</b></span><span>+3,5 <b>${hoyPct(a.o35)}%</b></span><span>Ambos marcan <b>${hoyPct(a.btts)}%</b></span>${a.corn ? `<span>Córners esp. <b>${a.corn.toFixed(1)}</b></span>` : ""}${a.cards ? `<span>Amarillas esp. <b>${a.cards.toFixed(1)}</b></span>` : ""}</div></div>
+  <div class="hy-sec"><h5>🩹 Bajas y lesionados</h5><div class="hy-two">${inj(a.ih, e.h)}${inj(a.ia, e.a)}</div><div style="margin-top:8px;"><button class="small ghost" onclick="hoyWeb('${e.id}')">🔎 Buscar bajas y alineación en internet (usa tu clave de Anthropic)</button><div id="hyw-${e.id}" style="font-size:12.5px; line-height:1.55; margin-top:6px;">${HOY.an[e.id] && HOY.an[e.id].web ? HOY.an[e.id].web : ""}</div></div></div>
+  <div class="hy-sec"><h5>🎯 Quién puede marcar</h5><div class="hy-two">${tab(e.h, a.plH)}${tab(e.a, a.plA)}</div></div>
+  <div class="hy-sec"><h5>🟨 Quién puede ver tarjeta</h5><div class="hy-two">${tab2(e.h, a.plH, "pyc")}${tab2(e.a, a.plA, "pyc")}</div></div>
+  <div class="hy-sec"><h5>🦶 Faltas y remates</h5><div class="hy-two">${[[e.h, a.plH], [e.a, a.plA]].map(([n, arr]) => `<div><div style="font-weight:700; font-size:13px; margin-bottom:4px;">${scEsc(n)}</div>${arr.slice().sort((x, y) => y.fo / y.a - x.fo / x.a).slice(0, 2).map(p => `<div class="hy-pl" style="grid-template-columns:1fr 70px;"><span>${scEsc(p.n)} <small>${(p.fo / p.a).toFixed(1)} faltas/partido</small></span><span class="p">${hoyPct(p.pfo)}% 2+</span></div>`).join("")}${arr.slice().sort((x, y) => y.sh / y.a - x.sh / x.a).slice(0, 2).map(p => `<div class="hy-pl" style="grid-template-columns:1fr 70px;"><span>${scEsc(p.n)} <small>${(p.sh / p.a).toFixed(1)} remates/partido</small></span><span class="p">${hoyPct(p.psh)}% 2+</span></div>`).join("")}</div>`).join("")}</div></div>
+  <div class="muted" style="font-size:11px; margin-top:12px; line-height:1.55;">Cálculo propio con los últimos ${Math.max(a.n[0], a.n[1])} partidos de cada equipo (más peso a los recientes y a jugar en casa o fuera), no cuotas de casas. Un modelo simple: no sabe de lesiones concretas, motivación ni rotaciones, y las probabilidades de jugador usan lo que ha jugado cada uno. Es información, no una recomendación de apuesta.</div>`;
+}
+async function hoyWeb(id) {
+  const e = HOY.evs.find(x => x.id === id), box = document.getElementById("hyw-" + id); if (!e || !box) return; box.innerHTML = '<span class="muted">Buscando en internet…</span>';
+  try { const key = localStorage.getItem("radar-valor-anthropic-key") || ""; if (!key) throw new Error("Añade tu clave de Anthropic en ⚙️ para usar la búsqueda en internet.");
+    const prompt = `Busca en internet las bajas (lesionados y sancionados) y la alineación probable o confirmada de ${e.h} y ${e.a} para su partido de ${e.lg} del ${new Date(e.t).toLocaleDateString("es-ES")}. Usa fuentes fiables y recientes (club, prensa deportiva, SofaScore, Transfermarkt, ESPN). No inventes: si no encuentras algo, dilo. Responde en español, 6 viñetas como máximo, cada una empezando por "- ", y termina con una línea "Fuente: nombre del medio". Hoy es ${new Date().toLocaleString("es-ES")}.`;
+    const { res } = await aiCall(key, prompt, true, 4); if (!res.ok) throw new Error("Anthropic " + res.status); const j = await res.json(), txt = (j.content || []).filter(b => b.type === "text").map(b => b.text).join("").trim() || "No encontré datos.";
+    const html = scEsc(txt).replace(/\n/g, "<br>"); if (HOY.an[id]) HOY.an[id].web = html; box.innerHTML = html;
+  } catch (x) { box.innerHTML = `<span style="color:#ff8a8a;">${scEsc(x.message)}</span>`; }
+}
+(function () { const sv = switchView; switchView = function (v) { sv.apply(this, arguments); if (v === "hoy") { try { hoyShow(); } catch (e) { console.warn(e); } } }; })();
 function pjShow() { if (!document.getElementById("pjList").innerHTML.trim() && !document.getElementById("pjBox").innerHTML.trim()) pjSport(PJ.sport || "nba"); }
 (function () { const sv = switchView; switchView = function (v) { sv.apply(this, arguments); if (v === "pj") { try { pjShow(); } catch (e) { console.warn(e); } } }; })();
 
