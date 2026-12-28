@@ -1859,6 +1859,7 @@
       <div id="hoySport" class="sc-tab2" style="justify-content:center; margin-top:10px;"></div>
       <div id="hoyDays" class="sc-tab2" style="justify-content:center; margin-top:10px;"></div>
       <div id="hoyLgs" class="sc-tab2" style="margin-top:0;"></div>
+      <div id="hoyFlt" style="margin:8px 0 2px;"></div>
       <div id="hoyLearn" style="margin-top:8px;"></div>
       <div id="hoyBar" style="margin:6px 0;"></div>
       <div id="hoyList"></div>
@@ -8519,19 +8520,40 @@ async function hoyLoad() {
 function hoySport(k) { if (HOY.sport === k) return; HOY.sport = k; HOY.evs = []; HOY.lg = "all"; HOY.open = {}; hoyLoad(); }
 function hoyDay(d) { HOY.day = d; HOY.lg = "all"; hoyLoad(); }
 function hoyLg(l) { HOY.lg = l; hoyDraw(); }
+
+/* ===== Filtros de Predicciones de hoy: se combinan (todos a la vez) y solo miran los partidos ya analizados ===== */
+const HOY_FL = {
+  soccer: [
+    ["fh", "🏠 Favorito local", a => a.p1 >= 0.55 && a.p1 > a.p2], ["fa", "✈️ Favorito visitante", a => a.p2 >= 0.5 && a.p2 > a.p1], ["ig", "⚖️ Igualado", a => Math.abs(a.p1 - a.p2) < 0.08],
+    ["o25", "⚽ +2,5 goles", a => a.o25 >= 0.6], ["u25", "🔒 Pocos goles", a => a.o25 <= 0.4], ["bt", "🤝 Ambos marcan", a => a.btts >= 0.6],
+    ["g1", "⏱ Gol en 1ª parte", a => a.fd && a.fd.o05 >= 0.75], ["g15", "⏱ +1,5 en 1ª parte", a => a.fd && a.fd.o15 >= 0.4], ["g2", "⏱ 2ª parte con más goles", a => a.fd && a.fd.e2 > a.fd.e1 && a.fd.e2 > a.fd.ex],
+    ["rw", "🔥 Racha ganadora (4 de 5)", a => hoyRun5(a.formH, "G") >= 4 || hoyRun5(a.formA, "G") >= 4], ["rl", "🧊 Racha sin ganar (4 de 5)", a => hoyRun5(a.formH, "G", 1) >= 4 || hoyRun5(a.formA, "G", 1) >= 4],
+    ["inv", "🛡 Local invicto en casa", a => a.recH && a.recH.n >= 3 && a.recH.p === 0], ["co", "🚩 Muchos córners (10+)", a => a.corn >= 10], ["ta", "🟨 Muchas tarjetas", a => a.cards >= 4.5], ["mk", "📊 Modelo ≠ mercado", a => a.mkt && (Math.abs(a.mkt.p1 - a.p1) > 0.1 || Math.abs(a.mkt.p2 - a.p2) > 0.1)]],
+  bk: [
+    ["fh", "🏠 Favorito local", a => a.pH >= 0.6], ["fa", "✈️ Favorito visitante", a => a.pH <= 0.4], ["ig", "⚖️ Igualado", a => Math.abs(a.pH - 0.5) < 0.08],
+    ["hi", "🔥 Muchos puntos", a => a.tot >= a.P.hi], ["lo", "🔒 Pocos puntos", a => a.tot <= a.P.lo],
+    ["rw", "🔥 Racha ganadora (4 de 5)", a => hoyRun5(a.formH, "G") >= 4 || hoyRun5(a.formA, "G") >= 4], ["rl", "🧊 Racha perdedora (4 de 5)", a => hoyRun5(a.formH, "P") >= 4 || hoyRun5(a.formA, "P") >= 4],
+    ["b2", "😮‍💨 Juega ayer también", a => !a.s3 && (a.rH < 1.6 || a.rA < 1.6)], ["jh", "⭐ Jugador en racha de puntos", a => (a.plH || []).concat(a.plA || []).some(p => p.pts && p.pts.n >= 5 && p.pts.hit / p.pts.n >= 5 / 6)]]
+};
+function hoyRun5(f, k, neg) { return (f || []).filter(x => neg ? x !== k : x === k).length; }
+function hoyFlKey() { return HOY.sport === "bk" ? "bk" : "soccer"; }
+function hoyPass(e, act) { const a = HOY.an[e.id]; if (!a || a.err) return false; const D = HOY_FL[hoyFlKey()]; return act.every(k => { const d = D.find(x => x[0] === k); try { return d ? !!d[2](a) : true; } catch (x) { return false; } }); }
+function hoyFl(k) { HOY.fl = HOY.fl || {}; const m = HOY.fl[hoyFlKey()] = HOY.fl[hoyFlKey()] || {}; if (k === "_") { HOY.fl[hoyFlKey()] = {}; } else m[k] = !m[k]; hoyDraw(); }
+function hoyFlAct() { return Object.keys(((HOY.fl || {})[hoyFlKey()]) || {}).filter(k => HOY.fl[hoyFlKey()][k]); }
 function hoyDraw(skipList) {
   const D = document.getElementById("hoyDays"), G = document.getElementById("hoyLgs"), B = document.getElementById("hoyBar"), L = document.getElementById("hoyList"); if (!D) return;
   document.getElementById("hoySport").innerHTML = [["soccer", "⚽ Fútbol"], ["bk", "🏀 Baloncesto"]].map(([k, t]) => `<button class="sc-chip ${HOY.sport === k ? "on" : ""}" onclick="hoySport('${k}')">${t}</button>`).join(""); { const lb = document.getElementById("hoyLearn"); if (lb) lb.style.display = HOY.sport === "bk" ? "none" : ""; }
   D.innerHTML = [[0, "Hoy"], [1, "Mañana"], [2, "Pasado"]].map(([d, t]) => `<button class="sc-chip ${HOY.day === d ? "on" : ""}" onclick="hoyDay(${d})">${t}</button>`).join("");
   const cnt = {}; HOY.evs.forEach(e => cnt[e.lg] = (cnt[e.lg] || 0) + 1);
   G.innerHTML = HOY.evs.length ? `<button class="sc-chip ${HOY.lg === "all" ? "on" : ""}" onclick="hoyLg('all')">Todas (${HOY.evs.length})</button>` + Object.keys(cnt).map(l => `<button class="sc-chip ${HOY.lg === l ? "on" : ""}" onclick="hoyLg(this.dataset.l)" data-l="${scEsc(l)}">${scEsc(l)} (${cnt[l]})</button>`).join("") : "";
+  const list = HOY.evs.filter(e => HOY.lg === "all" || e.lg === HOY.lg), todo = list.filter(e => !HOY.an[e.id] && e.state === "pre").length, act = hoyFlAct(), anl = list.filter(e => HOY.an[e.id] && !HOY.an[e.id].err), shown = act.length ? list.filter(e => hoyPass(e, act)) : list, pend = list.filter(e => e.state === "pre" && !HOY.an[e.id]).length;
+  { const F = document.getElementById("hoyFlt"); if (F) F.innerHTML = HOY.evs.length ? `<div class="muted" style="font-size:11.5px; margin-bottom:4px;">🎛 Filtros (se combinan; solo miran los partidos ya analizados)</div><div style="display:flex; flex-wrap:wrap; gap:6px;">` + HOY_FL[hoyFlKey()].map(([k, t, f]) => { const n = anl.filter(e => { try { return !!f(HOY.an[e.id]); } catch (x) { return false; } }).length; return `<button class="sc-chip ${act.includes(k) ? "on" : ""}" style="${n || act.includes(k) ? "" : "opacity:.5;"}" onclick="hoyFl('${k}')">${t} <small>(${n})</small></button>`; }).join("") + (act.length ? `<button class="sc-chip" onclick="hoyFl('_')">✖ Quitar filtros</button>` : "") + `</div>` : ""; }
   if (skipList) return;
-  const list = HOY.evs.filter(e => HOY.lg === "all" || e.lg === HOY.lg), todo = list.filter(e => !HOY.an[e.id] && e.state === "pre").length;
-  B.innerHTML = list.length ? `<div style="text-align:center;"><button class="small" onclick="hoyAll()" ${HOY.busy ? "disabled" : ""}>⚡ Analizar ${Math.min(todo, 12) ? "los siguientes " + Math.min(todo, 12) : "todos"} partidos</button><div class="muted" style="font-size:11px; margin-top:4px;">Pulsa un partido para ver su análisis completo. Cada análisis descarga los últimos partidos de los dos equipos, así que mejor de uno en uno o por liga.</div></div>` : "";
-  L.innerHTML = list.length ? list.map(hoyCard).join("") : `<div class="muted" style="text-align:center; padding:30px;">${HOY.busy ? "Buscando partidos…" : "No hay partidos de las ligas principales ese día."}</div>`;
+  B.innerHTML = act.length ? `<div style="text-align:center;"><div style="font-size:12.5px; margin-bottom:6px;"><b style="color:#3ECF8E;">${shown.length}</b> de ${anl.length} partidos analizados cumplen los filtros${pend ? ` · <span class="muted">${pend} sin analizar</span>` : ""}</div>${pend ? `<button class="small" onclick="hoyAll(true)" ${HOY.busy ? "disabled" : ""}>⚡ Analizar los ${Math.min(pend, 40)} que faltan para filtrar</button>` : ""}</div>` : list.length ? `<div style="text-align:center;"><button class="small" onclick="hoyAll()" ${HOY.busy ? "disabled" : ""}>⚡ Analizar ${Math.min(todo, 12) ? "los siguientes " + Math.min(todo, 12) : "todos"} partidos</button><div class="muted" style="font-size:11px; margin-top:4px;">Pulsa un partido para ver su análisis completo. Cada análisis descarga los últimos partidos de los dos equipos, así que mejor de uno en uno o por liga.</div></div>` : "";
+  L.innerHTML = shown.length ? shown.map(hoyCard).join("") : `<div class="muted" style="text-align:center; padding:30px;">${HOY.busy ? "Buscando partidos…" : act.length ? "Ningún partido analizado cumple todos esos filtros." + (pend ? " Faltan " + pend + " por analizar." : "") : "No hay partidos de las ligas principales ese día."}</div>`;
 }
-async function hoyAll() {
-  const list = HOY.evs.filter(e => (HOY.lg === "all" || e.lg === HOY.lg) && !HOY.an[e.id] && e.state === "pre").slice(0, 12); HOY.busy = true; hoyDraw();
+async function hoyAll(all) {
+  const list = HOY.evs.filter(e => (HOY.lg === "all" || e.lg === HOY.lg) && !HOY.an[e.id] && e.state === "pre").slice(0, all ? 40 : 12); HOY.busy = true; hoyDraw();
   await scPool(list, 3, async e => { try { await hoyRun(e.id, true); } catch (x) { } hoyDraw(); }); HOY.busy = false; hoyDraw();
 }
 const hoyPct = v => Math.round(v * 100);
