@@ -1,4 +1,4 @@
-const CACHE_NAME = "radar-valor-v112";
+const CACHE_NAME = "radar-valor-v114";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
