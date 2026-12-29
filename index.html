@@ -455,6 +455,10 @@
   .thp i:hover { opacity:1; }
   .cp-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:300; align-items:center; justify-content:center; padding:16px; }
   .cp-modal.on { display:flex; }
+  .cp-modal.dock { background:transparent; pointer-events:none; align-items:flex-end; justify-content:flex-end; padding:0; }
+  .cp-modal.dock .cp-mbox { pointer-events:auto; box-shadow:0 0 28px rgba(0,0,0,.65); }
+  @media (min-width:900px) { .cp-modal.dock { align-items:stretch; } .cp-modal.dock .cp-mbox { width:min(46vw,560px); height:100vh; max-height:100vh !important; border-radius:0; } body.sc-dock-on { padding-right:min(46vw,560px); } }
+  @media (max-width:899px) { .cp-modal.dock .cp-mbox { width:100%; height:50vh; max-height:50vh !important; border-radius:16px 16px 0 0; } body.sc-dock-on { padding-bottom:50vh; } }
   .cp-mbox { background:#10151C; border:1px solid #1E2733; border-radius:16px; padding:18px; width:min(440px,100%); max-height:80vh; overflow:auto; }
   .cp-mh { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; font-size:16px; }
   .pm-chips { display:flex; flex-wrap:wrap; gap:8px; }
@@ -1159,7 +1163,7 @@
     <div id="scDayBox"></div>
     <div id="scList"></div>
     <div class="muted" style="text-align:center; font-size:11px; margin:14px 0;">Datos de ESPN (gratis, no gastan la cuota de MoviOdds). Horas en tu zona horaria. Las ligas pequeñas que ESPN no cubre no aparecen aquí.</div>
-    <div id="sc-modal" class="cp-modal" onclick="if (event.target === this) scClose()"><div class="cp-mbox wide" style="max-height:88vh;"><div class="cp-mh"><b id="scMT"></b><button class="pg-nav" onclick="scClose()" style="width:30px; height:30px; font-size:14px;">✕</button></div><div id="scMB"></div></div></div>
+    <div id="sc-modal" class="cp-modal" onclick="if (event.target === this) scClose()"><div class="cp-mbox wide" style="max-height:88vh;"><div class="cp-mh"><b id="scMT"></b><span style="display:flex; gap:6px;"><button id="scDockBtn" class="pg-nav" onclick="scDockToggle()" style="width:auto; padding:0 10px; height:30px; font-size:12px;">📌 Al lado</button><button class="pg-nav" title="Abrir en una ventana aparte" onclick="scPopup()" style="width:auto; padding:0 10px; height:30px; font-size:12px;">↗ Ventana</button><button class="pg-nav" onclick="scClose()" style="width:30px; height:30px; font-size:14px;">✕</button></span></div><div id="scMB"></div></div></div>
   </div>
 
   <div id="view-live" class="view">
@@ -7955,13 +7959,23 @@ function scFav(id) { const f = scFavGet(); if (f[id]) delete f[id]; else f[id] =
 const SC_NM = { possessionPct: "Posesión", totalShots: "Tiros", shotsOnTarget: "Tiros a puerta", wonCorners: "Córners", foulsCommitted: "Faltas", yellowCards: "Amarillas", redCards: "Rojas", saves: "Paradas", offsides: "Fueras de juego", accuratePasses: "Pases buenos", passPct: "% de pases", blockedShots: "Tiros bloqueados", effectiveTackles: "Entradas", interceptions: "Intercepciones", totalPasses: "Pases", shotsOffTarget: "Tiros fuera",
   fieldGoalPct: "% de tiros", threePointFieldGoalPct: "% de triples", freeThrowPct: "% de libres", totalRebounds: "Rebotes", assists: "Asistencias", steals: "Robos", blocks: "Tapones", turnovers: "Pérdidas", fouls: "Faltas", points: "Puntos", offensiveRebounds: "Rebotes ofensivos", defensiveRebounds: "Rebotes defensivos", pointsInPaint: "Puntos en la pintura", fastBreakPoints: "Puntos al contraataque", turnoverPoints: "Puntos tras pérdida", largestLead: "Máxima ventaja", fieldGoalsMade: "Tiros anotados", threePointFieldGoalsMade: "Triples anotados", freeThrowsMade: "Libres anotados", teamTurnovers: "Pérdidas de equipo" };
 async function scOpen(id) {
+  { const mm = document.getElementById("sc-modal"); if (mm && mm.parentElement !== document.body) document.body.appendChild(mm); }
   const e = SC.ev.find(x => x.id === id); if (!e) return; SC.cur = e; SC.tab = e.sport === "basketball" ? (e.state === "pre" ? "an" : "est") : (e.state === "pre" ? "est" : "ev"); SC.lu = "h";
   document.getElementById("sc-modal").classList.add("on"); document.getElementById("scMT").textContent = `${e.h} - ${e.a}`;
   document.getElementById("scMB").innerHTML = `<div class="muted" style="padding:14px;">Cargando…</div>`;
   try { e.sum = e.sum && Date.now() - e.sumT < 40000 ? e.sum : await scGet(SC_BASE + `${e.sport}/${e.slug}/summary?event=${e.id}`); e.sumT = Date.now(); } catch (x) { e.sum = null; }
   scModal();
 }
-function scClose() { document.getElementById("sc-modal").classList.remove("on"); SC.cur = null; }
+function scClose() { const m = document.getElementById("sc-modal"); m.classList.remove("on", "dock"); document.body.classList.remove("sc-dock-on"); SC.cur = null; }
+function scDockSet() { const m = document.getElementById("sc-modal"), on = m.classList.contains("on") && SC.dock; m.classList.toggle("dock", !!on); document.body.classList.toggle("sc-dock-on", !!on); const b = document.getElementById("scDockBtn"); if (b) b.textContent = SC.dock ? "🗗 Centrar" : "📌 Al lado"; }
+function scDockToggle() { SC.dock = !SC.dock; try { localStorage.setItem("radar-sc-dock", SC.dock ? "1" : "0"); } catch (e) { } scDockSet(); }
+async function scOpenEv(id, tab, dock) {
+  const e = (typeof HOY !== "undefined" && HOY.evs.find(x => x.id === id)) || SC.ev.find(x => x.id === id); if (!e) return; if (!SC.ev.find(x => x.id === id)) SC.ev.push(e);
+  SC.dock = dock ? (localStorage.getItem("radar-sc-dock") !== "0") : false; await scOpen(id); if (tab) { SC.tab = tab; scModal(); } scDockSet();
+}
+function scPopup() { const e = SC.cur; if (!e) return; const o = { id: e.id, sport: e.sport, slug: e.slug, lg: e.lg, h: e.h, a: e.a, hid: e.hid, aid: e.aid, state: e.state, t: e.t, hs: e.hs, as: e.as, hl: e.hl, al: e.al }; let h = ""; try { h = btoa(unescape(encodeURIComponent(JSON.stringify(o)))); } catch (x) { return; } const w = window.open(location.href.split("#")[0] + "#ficha=" + encodeURIComponent(h), "radar_ficha", "popup=yes,width=560,height=860"); if (!w) showToast("Tu navegador ha bloqueado la ventana: permite ventanas emergentes para esta página."); }
+function scFromHash() { const m = /#ficha=([^&]+)/.exec(location.hash || ""); if (!m) return; try { const o = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); if (!o || !o.id) return; SC.ev = SC.ev || []; if (!SC.ev.find(x => x.id === o.id)) SC.ev.push(o); SC.dock = false; scOpen(o.id); } catch (e) { } }
+setTimeout(scFromHash, 1200);
 function scTab(t) { SC.tab = t; scModal(); }
 function scModal() {
   const e = SC.cur; if (!e) return; const s = e.sum || {}, bk = e.sport === "basketball", hdr = `<div style="text-align:center; margin:4px 0 8px;"><div style="font-size:26px; font-weight:800;">${e.state === "pre" ? "–" : scEsc(e.hs)} <span style="color:#7C8797">:</span> ${e.state === "pre" ? "–" : scEsc(e.as)}</div><div class="${e.state === "in" ? "sc-st1 live" : "muted"}" style="font-size:12px;">${scEsc(e.lg)} · ${scEsc(scStTxt(e))}</div>${scOddsTxt(e.odds) ? `<div class="muted" style="font-size:11px;">💰 ${scEsc(scOddsTxt(e.odds))}</div>` : ""}</div>`;
@@ -8641,11 +8655,12 @@ function hobBody(e, a) {
   ${a.s3 ? "" : `<div class="hy-sec"><h5>⭐ Jugadores clave</h5><div class="muted" style="font-size:11.5px; margin-bottom:6px;">Media de los últimos 6 partidos, la línea habitual (+) y cuántas veces la superó (por ejemplo 4/6). En verde si la superó en 2 de cada 3 partidos o más.</div><div class="hy-two">${[[e.h, a.plH], [e.a, a.plA]].map(([n, arr]) => `<div><div class="hy-th">${scEsc(n)}</div>${pt(arr)}</div>`).join("")}</div></div>`}
   <div class="muted" style="font-size:11px; margin-top:12px; line-height:1.55;">Cálculo propio con los últimos ${Math.max(a.nH, a.nA)} partidos de cada equipo (más peso a los recientes, ventaja de local y cansancio por jugar dos días seguidos). No sabe de rotaciones ni de quién descansa; revisa las bajas antes del partido. Es información, no una recomendación de apuesta.</div>`;
 }
+function hoyDockBar(e) { if (e.eu || e.s3 || /^(eu|s3)/.test(String(e.id))) return ""; const bk = e.sport === "basketball"; return `<div class="hy-sec" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><button class="small" onclick="event.stopPropagation(); scOpenEv('${e.id}', '${bk ? "jug" : "al"}', 1)">${bk ? "👥 Jugadores al lado" : "👕 Alineación al lado"}</button><button class="small" style="background:#1E2733; color:#C9D4E0;" onclick="event.stopPropagation(); scOpenEv('${e.id}', '${bk ? "est" : "est"}', 1)">📋 Ficha al lado</button><span class="muted" style="font-size:11px;">Se abre junto a la predicción (en el móvil, en la mitad de abajo).</span></div>`; }
 const hoyLogo = (e, k) => e.sport === "basketball" ? `<img class="vs-lg" src="${scEsc(k === "h" ? e.hl : e.al)}" loading="lazy" onerror="this.style.visibility='hidden'" />` : vsLg(k === "h" ? e.hid : e.aid);
 function hoyCard(e) {
   const a = HOY.an[e.id], op = HOY.open[e.id], t = new Date(e.t), live = e.state === "in", post = e.state === "post";
   const mid = post || live ? `<b>${e.hs ?? 0} - ${e.as ?? 0}</b>${live ? '<span style="color:#ff6b6b;">● ' + scEsc(e.clock || "en vivo") + "</span>" : "final"}` : `<b>${t.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</b>${scEsc(e.lg.length > 12 ? e.lg.slice(0, 11) + "…" : e.lg)}`;
-  return `<div class="hy-c" id="hy-${e.id}"><div class="hy-h" onclick="hoyToggle('${e.id}')"><div class="t">${hoyLogo(e, "h")}<span>${scEsc(e.h)}</span></div><div class="m">${mid}</div><div class="t r"><span>${scEsc(e.a)}</span>${hoyLogo(e, "a")}</div></div>${a && !a.err ? (e.sport === "basketball" ? hobChips(a, e) : hoyChips(a, e)) : ""}${op ? `<div id="hyb-${e.id}">${a ? (a.err ? `<div class="muted" style="padding:10px;">${scEsc(a.err)}</div>${hoySrchBox(e)}` : (e.sport === "basketball" ? hobBody(e, a) : hoyBody(e, a))) : '<div class="muted" style="text-align:center; padding:18px;">Analizando los últimos partidos de los dos equipos…</div>'}</div>` : ""}</div>`;
+  return `<div class="hy-c" id="hy-${e.id}"><div class="hy-h" onclick="hoyToggle('${e.id}')"><div class="t">${hoyLogo(e, "h")}<span>${scEsc(e.h)}</span></div><div class="m">${mid}</div><div class="t r"><span>${scEsc(e.a)}</span>${hoyLogo(e, "a")}</div></div>${a && !a.err ? (e.sport === "basketball" ? hobChips(a, e) : hoyChips(a, e)) : ""}${op ? `<div id="hyb-${e.id}">${hoyDockBar(e)}${a ? (a.err ? `<div class="muted" style="padding:10px;">${scEsc(a.err)}</div>${hoySrchBox(e)}` : (e.sport === "basketball" ? hobBody(e, a) : hoyBody(e, a))) : '<div class="muted" style="text-align:center; padding:18px;">Analizando los últimos partidos de los dos equipos…</div>'}</div>` : ""}</div>`;
 }
 async function hoyToggle(id) {
   HOY.open[id] = !HOY.open[id]; hoyDraw(); if (HOY.open[id] && !HOY.an[id]) { const e = HOY.evs.find(x => x.id === id); try { await hoyRun(id); } catch (x) { } hoyDraw(); }
